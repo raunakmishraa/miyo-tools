@@ -1,3 +1,4 @@
+import { MobileActions, useCloseMobileMenu } from './MobileActions';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { ChevronDown, Menu, QrCode, Link2, X } from 'lucide-react';
@@ -11,6 +12,7 @@ export function PublicLayout() {
   const navigate = useNavigate();
   const [toolsOpen, setToolsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useCloseMobileMenu(setMobileMenuOpen);
 
   return (
     <div className="min-h-svh flex flex-col bg-[var(--color-canvas)] text-[var(--color-text-primary)]">
@@ -97,7 +99,7 @@ export function PublicLayout() {
 
           <div className="flex items-center gap-2 shrink-0">
             <ThemeToggle compact />
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-2">
               {isAuthenticated ? (
                 <Link to="/app" className="miyo-btn-primary no-underline">
                   Workspace
@@ -112,28 +114,28 @@ export function PublicLayout() {
                 </button>
               )}
             </div>
-            <button
+            <div className="md:hidden"><button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
-              className="miyo-btn-ghost md:hidden w-11 h-11 p-0"
+              className="miyo-btn-ghost w-11 h-11 p-0"
             >
               {mobileMenuOpen ? (
                 <X className="w-5 h-5" aria-hidden="true" />
               ) : (
                 <Menu className="w-5 h-5" aria-hidden="true" />
               )}
-            </button>
+            </button></div>
           </div>
         </div>
 
         {mobileMenuOpen && (
           <nav
             aria-label="Mobile navigation"
-            className="md:hidden border-t border-[var(--color-divider)] bg-[var(--color-surface)] px-4 py-3 space-y-1"
+            className="md:hidden max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-[var(--color-divider)] bg-[var(--color-surface)] px-4 py-3 space-y-1"
           >
-            {RELEASE_1_TOOLS.map((tool) => (
+            {isAuthenticated ? <MobileActions close={()=>setMobileMenuOpen(false)} /> : <>{RELEASE_1_TOOLS.map((tool) => (
               <Link
                 key={tool.id}
                 to={tool.route}
@@ -150,6 +152,7 @@ export function PublicLayout() {
             >
               Plans
             </Link>
+            </>}
             <div className="pt-2">
               {isAuthenticated ? (
                 <Link
@@ -184,7 +187,7 @@ export function PublicLayout() {
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 py-10">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
-              <BrandLogo height={22} />
+              <Link to="/" aria-label="Miyo Tools home" className="inline-flex items-center min-h-[44px]"><BrandLogo height={22} /></Link>
               <p className="mt-2 text-[13px] text-[var(--color-text-secondary)]">
                 Miyo Holding · Building Possibilities.
               </p>

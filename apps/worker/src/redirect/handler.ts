@@ -57,7 +57,7 @@ function neutralPage(
 }
 
 /**
- * Isolated public redirect path: GET and HEAD /r/{code} only.
+ * Isolated public redirect path: GET and HEAD /{code} and legacy /r/{code}.
  * Zero session lookup, zero quotas, zero cookies, zero analytics script.
  */
 export async function handleRedirect(

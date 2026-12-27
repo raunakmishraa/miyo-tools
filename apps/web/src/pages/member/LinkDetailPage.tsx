@@ -103,7 +103,7 @@ export function LinkDetailPage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-[26px] font-semibold truncate">{link.title || `/r/${link.code}`}</h1>
+          <h1 className="text-[26px] font-semibold truncate">{link.title || `/${link.code}`}</h1>
           <p className="text-[14px] font-mono text-[var(--color-action-ink)] break-all">
             {link.shortUrl}
           </p>
@@ -149,7 +149,7 @@ export function LinkDetailPage() {
             onChange={(e) => setDestination(e.target.value)}
           />
           <p className="mt-1.5 text-[12px] text-[var(--color-text-secondary)]">
-            Short code <code>/r/{link.code}</code> is immutable. Linked dynamic QR codes:{' '}
+            Short code <code>/{link.code}</code> is immutable. Linked dynamic QR codes:{' '}
             <strong>{link.linkedQrCount}</strong>.
           </p>
         </div>
@@ -199,8 +199,8 @@ export function LinkDetailPage() {
         <div className="space-y-4">
           <p className="text-[14px] text-[var(--color-text-secondary)]">
             {link.linkedQrCount > 0
-              ? `${link.linkedQrCount} dynamic QR code(s) pointing to /r/${link.code} will stop opening.`
-              : `No dynamic QR codes point to /r/${link.code}.`}
+              ? `${link.linkedQrCount} dynamic QR code(s) pointing to /${link.code} will stop opening.`
+              : `No dynamic QR codes point to /${link.code}.`}
           </p>
           <div className="flex justify-end gap-3">
             <button

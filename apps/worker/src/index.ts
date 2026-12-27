@@ -1,3 +1,4 @@
+import { rootAlias } from '@miyo/contracts';
 import type { Env } from './types.ts';
 import { handleRedirect } from './redirect/handler.ts';
 import { handleApi } from './api/handler.ts';
@@ -9,7 +10,9 @@ export default {
     const { pathname } = url;
     const requestId = crypto.randomUUID();
 
-    // 1. Dedicated fast public redirect path (/r/{code})
+    const alias = rootAlias(pathname);
+    if (alias) return handleRedirect(request, env, alias);
+    // Keep existing printed QR codes and shared links usable.
     if (pathname.startsWith('/r/')) {
       const code = pathname.slice(3);
       return handleRedirect(request, env, code);

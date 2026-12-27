@@ -28,6 +28,7 @@ export function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="/:code" element={<RedirectResolverPage />} />
             <Route path="/r/:code" element={<RedirectResolverPage />} />
 
             {/* Auth routes */}

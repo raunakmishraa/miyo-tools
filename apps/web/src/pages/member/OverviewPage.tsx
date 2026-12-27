@@ -146,14 +146,14 @@ export function OverviewPage() {
                         to={`/app/links/${entry.data.id}`}
                         className="text-[15px] font-semibold text-[var(--color-text-primary)] no-underline hover:underline truncate"
                       >
-                        {entry.data.title || `/r/${entry.data.code}`}
+                        {entry.data.title || `/${entry.data.code}`}
                       </Link>
                       <span className="text-[12px] px-2 py-0.5 rounded-full border border-[var(--color-divider)] text-[var(--color-text-secondary)] capitalize">
                         {entry.data.status}
                       </span>
                     </div>
                     <p className="mt-0.5 text-[13px] text-[var(--color-text-secondary)] truncate">
-                      /r/{entry.data.code} → {entry.data.hostname}
+                      /{entry.data.code} → {entry.data.hostname}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

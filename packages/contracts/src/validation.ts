@@ -43,6 +43,12 @@ export const RESERVED_CODES: ReadonlySet<string> = new Set([
   'qr',
 ]);
 
+export function rootAlias(path: string): string | null {
+  const match = /^\/([a-zA-Z0-9_-]{3,48})\/?$/.exec(path);
+  const code = match?.[1];
+  return code && !RESERVED_CODES.has(code.toLowerCase()) ? code : null;
+}
+
 const RESERVED_HOSTNAMES = new Set([
   'localhost',
   'localhost.localdomain',
@@ -161,7 +167,7 @@ export function validateDestinationUrl(
       (managed) =>
         normalizedTargetHost === managed || normalizedTargetHost.endsWith(`.${managed}`)
     ) &&
-    parsed.pathname.startsWith('/r/')
+    (parsed.pathname.startsWith('/r/') || rootAlias(parsed.pathname) !== null)
   ) {
     return {
       ok: false,

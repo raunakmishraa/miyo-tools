@@ -1,4 +1,5 @@
 import {
+  RESERVED_CODES,
   generateBase62Code,
   getQrPreset,
   validateCustomAlias,
@@ -143,7 +144,7 @@ function toLinkRecord(db: Workspace, link: StoredLink): ShortLinkRecord {
     id: link.id,
     workspaceId: link.workspaceId,
     code: link.code,
-    shortUrl: `${origin()}/r/${link.code}`,
+    shortUrl: `${origin()}/${link.code}`,
     title: link.title,
     destination: link.destination,
     hostname: link.hostname,
@@ -159,7 +160,7 @@ function toLinkRecord(db: Workspace, link: StoredLink): ShortLinkRecord {
 function toQrRecord(db: Workspace, qr: StoredQr): QrCodeRecord {
   const linked = qr.linkedLinkId ? db.links.find((l) => l.id === qr.linkedLinkId) : undefined;
   const payload =
-    qr.mode === 'static' ? (qr.staticPayload ?? '') : linked ? `${origin()}/r/${linked.code}` : '';
+    qr.mode === 'static' ? (qr.staticPayload ?? '') : linked ? `${origin()}/${linked.code}` : '';
   return {
     id: qr.id,
     workspaceId: qr.workspaceId,
@@ -222,7 +223,7 @@ function allocateUniqueCode(db: Workspace, customAlias?: string): string {
   }
   for (let attempt = 0; attempt < 8; attempt++) {
     const candidate = generateBase62Code(7);
-    if (!db.links.some((l) => l.code === candidate)) {
+    if (!RESERVED_CODES.has(candidate.toLowerCase()) && !db.links.some((l) => l.code === candidate)) {
       return candidate;
     }
   }
@@ -584,7 +585,7 @@ export const workspaceApi = {
         mode: 'dynamic',
         staticPayload: null,
         linkedLinkId: linked.id,
-        hostname: new URL(`${origin()}/r/${linked.code}`).hostname,
+        hostname: new URL(`${origin()}/${linked.code}`).hostname,
         recipe,
         createdAt: now,
         updatedAt: now,
@@ -624,7 +625,7 @@ export const workspaceApi = {
         mode: 'dynamic',
         staticPayload: null,
         linkedLinkId: createdLink.id,
-        hostname: new URL(`${origin()}/r/${createdLink.code}`).hostname,
+        hostname: new URL(`${origin()}/${createdLink.code}`).hostname,
         recipe,
         createdAt: now,
         updatedAt: now,

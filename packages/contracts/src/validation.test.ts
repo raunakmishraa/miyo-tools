@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  rootAlias,
   generateBase62Code,
   validateCustomAlias,
   validateDestinationUrl,
@@ -54,4 +55,12 @@ test('validateReturnRoute rejects external redirects', () => {
 test('generateBase62Code creates 7-char alphanumeric codes', () => {
   const code = generateBase62Code(7);
   assert.match(code, /^[A-Za-z0-9]{7}$/);
+});
+
+test('short URLs preserve case, avoid app routes and block redirect loops', () => {
+  assert.equal(rootAlias('/Sale-123'), 'Sale-123');
+  for (const path of ['/app', '/plans', '/HELP', '/sign-in', '/r/abc', '/assets/file.js', '/']) {
+    assert.equal(rootAlias(path), null);
+  }
+  assert.equal(validateDestinationUrl('https://example.org/Sale-123', ['example.org']).ok, false);
 });

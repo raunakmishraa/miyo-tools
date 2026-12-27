@@ -178,7 +178,7 @@ export function LinksPage() {
                         {item.title || item.code}
                       </Link>
                       <span className="text-[12px] text-[var(--color-action-ink)] font-mono">
-                        /r/{item.code}
+                        /{item.code}
                       </span>
                     </td>
                     <td className="py-3 px-4 max-w-[260px]">
@@ -280,7 +280,7 @@ export function LinksPage() {
                       {item.title || item.code}
                     </Link>
                     <p className="text-[13px] font-mono text-[var(--color-action-ink)] mt-0.5">
-                      /r/{item.code}
+                      /{item.code}
                     </p>
                   </div>
                   <span className="text-[12px] px-2 py-0.5 rounded-full border border-[var(--color-divider)] capitalize shrink-0">
@@ -351,7 +351,7 @@ export function LinksPage() {
         <div className="space-y-4">
           {deleteTarget && (
             <div className="rounded-[12px] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-4 text-[14px] text-[var(--color-danger)]">
-              <p className="m-0 font-semibold">/r/{deleteTarget.code}</p>
+              <p className="m-0 font-semibold">/{deleteTarget.code}</p>
               <p className="mt-1 m-0">
                 {deleteTarget.linkedQrCount > 0
                   ? `${deleteTarget.linkedQrCount} dynamic QR ${

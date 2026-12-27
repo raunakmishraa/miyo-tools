@@ -19,7 +19,7 @@ export function ReportPage() {
       return;
     }
     setError('');
-    const cleanCode = code.trim().replace(/^https?:\/\/[^/]+\/r\//, '');
+    const cleanCode = code.trim().replace(/^(?:https?:\/\/[^/]+)?\/?(?:r\/)?/i, '').split(/[/?#]/)[0] ?? '';
     try{const res = await workspaceApi.submitReport(cleanCode, reason, note);
     setReference(res.reference);}catch{setError('Unable to submit your report. Try again.')}
   };
@@ -62,7 +62,7 @@ export function ReportPage() {
                 id="report-code"
                 type="text"
                 className="miyo-input"
-                placeholder="e.g., apply or https://miyo-tools.workers.dev/r/apply"
+                placeholder="e.g., apply or https://miyo-tools.workers.dev/apply"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
               />

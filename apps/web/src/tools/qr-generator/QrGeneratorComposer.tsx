@@ -370,7 +370,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                 >
                   {ownedLinks.map((l) => (
                     <option key={l.id} value={l.id}>
-                      {l.title ? `${l.title} — ` : ''}/r/{l.code} ({l.hostname})
+                      {l.title ? `${l.title} — ` : ''}/{l.code} ({l.hostname})
                     </option>
                   ))}
                 </select>
@@ -655,7 +655,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                   {createdLink && (
                     <p className="text-[12px] text-[var(--color-action-ink)] flex items-center justify-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      Created linked short URL /r/{createdLink.code}
+                      Created linked short URL /{createdLink.code}
                     </p>
                   )}
                 </div>

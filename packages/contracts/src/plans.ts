@@ -128,4 +128,4 @@ export const PRICING_PLANS: readonly PlanCard[] = [
 
 export const COMMERCIAL_PLANS = PRICING_PLANS;
 
-export const SUPPORT_FALLBACK_EMAIL = 'support@miyoholding.example';
+export const SUPPORT_FALLBACK_EMAIL = 'miyo.tools@gmail.com';

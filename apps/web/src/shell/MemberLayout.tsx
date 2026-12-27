@@ -1,3 +1,4 @@
+import { MobileActions, useCloseMobileMenu } from './MobileActions';
 import { useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import {
@@ -31,6 +32,7 @@ export function MemberLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  useCloseMobileMenu(setMobileOpen);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
@@ -48,21 +50,21 @@ export function MemberLayout() {
       <header className="sticky top-0 z-30 h-[64px] border-b border-[var(--color-divider)] bg-[var(--color-surface)] miyo-sticky">
         <div className="max-w-[1440px] mx-auto h-full px-3 sm:px-6 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-            <button
+            <div className="md:hidden"><button
               type="button"
               onClick={() => setMobileOpen(true)}
-              aria-label="Open workspace navigation"
-              className="miyo-btn-ghost md:hidden w-11 h-11 p-0"
+              aria-label="Open workspace navigation" aria-expanded={mobileOpen}
+              className="miyo-btn-ghost w-11 h-11 p-0"
             >
               <Menu className="w-5 h-5" aria-hidden="true" />
-            </button>
+            </button></div>
 
             <Link to="/app" className="no-underline shrink-0 inline-flex items-center min-h-[44px]">
               <BrandLogo height={24} />
             </Link>
 
             {/* Tool Switcher */}
-            <div className="relative hidden sm:block">
+            <div className="relative hidden md:block">
               <button
                 type="button"
                 onClick={() => {
@@ -117,7 +119,7 @@ export function MemberLayout() {
             <ThemeToggle compact />
 
             {/* Create dropdown (exactly 2 choices) */}
-            <div className="relative">
+            <div className="relative hidden md:block">
               <button
                 type="button"
                 onClick={() => {
@@ -171,7 +173,7 @@ export function MemberLayout() {
             </div>
 
             {/* Profile menu */}
-            <div className="relative">
+            <div className="relative hidden md:block">
               <button
                 type="button"
                 onClick={() => {
@@ -297,7 +299,7 @@ export function MemberLayout() {
               onClick={() => setMobileOpen(false)}
               aria-hidden="true"
             />
-            <div className="relative z-10 w-[260px] max-w-[85vw] bg-[var(--color-surface)] border-r border-[var(--color-divider)] p-4 flex flex-col">
+            <div className="relative z-10 overflow-y-auto overscroll-contain w-[300px] max-w-[85vw] bg-[var(--color-surface)] border-r border-[var(--color-divider)] p-4 flex flex-col">
               <div className="flex items-center justify-between mb-4">
                 <BrandLogo height={24} />
                 <button
@@ -313,7 +315,7 @@ export function MemberLayout() {
                 <AllowancePill entitlement={entitlement} />
               </div>
               <nav className="space-y-1 flex-1">
-                {MEMBER_NAV.map(({ to, label, icon: Icon, end }) => (
+                {MEMBER_NAV.filter(({to}) => to !== "/app/settings").map(({ to, label, icon: Icon, end }) => (
                   <NavLink
                     key={to}
                     to={to}
@@ -331,6 +333,7 @@ export function MemberLayout() {
                     <span>{label}</span>
                   </NavLink>
                 ))}
+              <MobileActions close={() => setMobileOpen(false)} />
               </nav>
             </div>
           </div>
