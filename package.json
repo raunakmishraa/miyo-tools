@@ -1,0 +1,24 @@
+{
+  "name": "miyo-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Miyo Tools Release 1 — URL Shortener & QR Generator by Miyo Holding",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm --workspace @miyo/web run dev",
+    "dev:worker": "npm --workspace @miyo/worker run dev",
+    "build": "npm --workspace @miyo/contracts run build && npm --workspace @miyo/web run build && npm --workspace @miyo/worker run build",
+    "build:web": "npm --workspace @miyo/web run build",
+    "build:worker": "npm --workspace @miyo/worker run build",
+    "typecheck": "npm --workspace @miyo/contracts run typecheck && npm --workspace @miyo/web run typecheck && npm --workspace @miyo/worker run typecheck",
+    "test": "npm --workspace @miyo/contracts run test",
+    "issue-code": "node scripts/issue-code.mjs"
+  }
+}

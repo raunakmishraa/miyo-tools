@@ -1,0 +1,65 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { ThemeProvider } from './shared/theme';
+import { AuthProvider } from './shared/auth';
+import { PublicLayout } from './shell/PublicLayout';
+import { MemberLayout } from './shell/MemberLayout';
+import { HomePage } from './pages/HomePage';
+import { ToolPage } from './pages/ToolPage';
+import { PlansPage } from './pages/PlansPage';
+import { SignInPage } from './pages/SignInPage';
+import { RedirectResolverPage } from './pages/RedirectResolverPage';
+import {
+  HelpPage,
+  NotFoundPage,
+  PrivacyPage,
+  ReportPage,
+  TermsPage,
+} from './pages/PublicInfoPages';
+import { OverviewPage } from './pages/member/OverviewPage';
+import { LinksPage } from './pages/member/LinksPage';
+import { LinkDetailPage } from './pages/member/LinkDetailPage';
+import { QrCodesPage } from './pages/member/QrCodesPage';
+import { QrDetailPage } from './pages/member/QrDetailPage';
+import { SettingsPage } from './pages/member/SettingsPage';
+
+export function App() {
+  return (
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Dedicated public redirect resolver (local preview; Worker handles in prod) */}
+            <Route path="/r/:code" element={<RedirectResolverPage />} />
+
+            {/* Auth routes */}
+            <Route path="/sign-in" element={<SignInPage />} />
+            <Route path="/auth/callback" element={<SignInPage />} />
+
+            {/* Public site */}
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/tools/url-shortener" element={<ToolPage toolId="url-shortener" />} />
+              <Route path="/tools/qr-generator" element={<ToolPage toolId="qr-generator" />} />
+              <Route path="/plans" element={<PlansPage />} />
+              <Route path="/report" element={<ReportPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/help" element={<HelpPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+
+            {/* Member workspace */}
+            <Route path="/app" element={<MemberLayout />}>
+              <Route index element={<OverviewPage />} />
+              <Route path="links" element={<LinksPage />} />
+              <Route path="links/:id" element={<LinkDetailPage />} />
+              <Route path="qr" element={<QrCodesPage />} />
+              <Route path="qr/:id" element={<QrDetailPage />} />
+              <Route path="settings" element={<SettingsPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
+  );
+}

@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Builds
+dist/
+.wrangler/
+*.tsbuildinfo
+
+# Local secrets & environment
+.env
+.env.local
+.env.*.local
+.dev.vars
+!.dev.vars.example
+
+# Database backups & local dumps
+*.sql.bak
+*.dump
+*.sqlite
+*.db
+backups/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
