@@ -1,19 +1,18 @@
+import { supabase } from '../../shared/supabase';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+
 import { AlertCircle, CheckCircle2, KeyRound, LogOut, Trash2 } from 'lucide-react';
 import { formatLocalResetTime } from '@miyo/contracts';
 import { useAuth } from '../../shared/auth';
-import { ApiClientError, localApi } from '../../shared/apiClient';
+import { ApiClientError, workspaceApi } from '../../shared/apiClient';
 import { ThemeToggle } from '../../components/ThemeToggle';
 import { AllowancePill } from '../../components/AllowancePill';
 import { Dialog } from '../../components/Dialog';
 
 export function SettingsPage() {
-  const { user, entitlement, counts, refreshMe, signOut, deleteAccount } = useAuth();
-  const navigate = useNavigate();
+  const { user, entitlement, counts, refreshMe, signOut } = useAuth();
 
   const [code, setCode] = useState('');
-  const [issuedLocalCode, setIssuedLocalCode] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -23,7 +22,7 @@ export function SettingsPage() {
     setError('');
     setSuccess('');
     try {
-      const res = await localApi.redeemActivationCode(code);
+      const res = await workspaceApi.redeemActivationCode(code);
       refreshMe();
       setCode('');
       setSuccess(
@@ -31,7 +30,7 @@ export function SettingsPage() {
           res.entitlement.expiresAtUtc
             ? new Date(res.entitlement.expiresAtUtc).toLocaleDateString()
             : ''
-        }.`
+        }.`,
       );
     } catch (err) {
       if (err instanceof ApiClientError) setError(err.payload.message);
@@ -39,19 +38,10 @@ export function SettingsPage() {
     }
   };
 
-  const handleIssueLocalTestCode = async (planId: 'starter' | 'business') => {
-    const generated = await localApi.issueLocalTestCode(planId);
-    setIssuedLocalCode(generated);
-    setCode(generated);
-    setError('');
-  };
-
   return (
     <div className="max-w-[720px] space-y-6">
       <div>
-        <h1 className="text-[28px] leading-[36px] font-semibold tracking-[-0.02em]">
-          Settings
-        </h1>
+        <h1 className="text-[28px] leading-[36px] font-semibold tracking-[-0.02em]">Settings</h1>
         <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">
           Manage your profile, theme, plan activation, and account lifecycle.
         </p>
@@ -97,8 +87,14 @@ export function SettingsPage() {
           </p>
         )}
 
-        <form onSubmit={handleRedeem} className="space-y-3 pt-2 border-t border-[var(--color-divider)]">
-          <label htmlFor="settings-code" className="flex items-center gap-2 text-[14px] font-medium">
+        <form
+          onSubmit={handleRedeem}
+          className="space-y-3 pt-2 border-t border-[var(--color-divider)]"
+        >
+          <label
+            htmlFor="settings-code"
+            className="flex items-center gap-2 text-[14px] font-medium"
+          >
             <KeyRound className="w-4 h-4 text-[var(--color-action-ink)]" />
             Activate code
           </label>
@@ -119,38 +115,22 @@ export function SettingsPage() {
             </button>
           </div>
           {error && (
-            <p role="alert" className="flex items-start gap-2 text-[13px] text-[var(--color-danger)] m-0">
+            <p
+              role="alert"
+              className="flex items-start gap-2 text-[13px] text-[var(--color-danger)] m-0"
+            >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               {error}
             </p>
           )}
           {success && (
-            <p role="status" className="flex items-start gap-2 text-[13px] text-[var(--color-action-ink)] m-0">
+            <p
+              role="status"
+              className="flex items-start gap-2 text-[13px] text-[var(--color-action-ink)] m-0"
+            >
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               {success}
             </p>
-          )}
-          {user?.authMode === 'local-preview' && (
-            <div className="pt-1 text-[12px] text-[var(--color-text-secondary)] flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>Local test code:</span>
-              <button
-                type="button"
-                onClick={() => handleIssueLocalTestCode('starter')}
-                className="underline text-[var(--color-action-ink)] font-medium cursor-pointer"
-              >
-                Issue Starter
-              </button>
-              <button
-                type="button"
-                onClick={() => handleIssueLocalTestCode('business')}
-                className="underline text-[var(--color-action-ink)] font-medium cursor-pointer"
-              >
-                Issue Business
-              </button>
-              {issuedLocalCode && (
-                <span className="font-mono">{issuedLocalCode}</span>
-              )}
-            </div>
           )}
         </form>
       </section>
@@ -163,7 +143,6 @@ export function SettingsPage() {
             type="button"
             onClick={() => {
               signOut();
-              navigate('/');
             }}
             className="miyo-btn-secondary"
           >
@@ -184,8 +163,8 @@ export function SettingsPage() {
       <Dialog
         open={confirmDeleteOpen}
         onClose={() => setConfirmDeleteOpen(false)}
-        title="Delete your account?"
-        description="This action disables active redirects immediately and removes personal data within 30 days."
+        title="Request account deletion?"
+        description="This immediately suspends your account and links. An operator must complete deletion."
       >
         <div className="space-y-4">
           <div className="rounded-[12px] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] p-4 text-[14px] text-[var(--color-danger)]">
@@ -202,13 +181,17 @@ export function SettingsPage() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                deleteAccount();
-                navigate('/');
+              onClick={async () => {
+                const { error } = await supabase.rpc('miyo_request_deletion');
+                if (error) {
+                  window.alert('Could not submit the request. Please try again.');
+                  return;
+                }
+                await signOut();
               }}
               className="miyo-btn-danger"
             >
-              Confirm deletion
+              Submit deletion request
             </button>
           </div>
         </div>

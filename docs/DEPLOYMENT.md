@@ -1,19 +1,10 @@
-# Deployment Guide (Zero-Cost Pilot Envelope)
+# Deployment guide
 
-## 1. Provision Supabase Free
-1. Create a Supabase Free project near your pilot audience.
-2. Run `supabase/migrations/0001_initial_schema.sql` then `supabase/seed.sql`.
-3. Configure Google OAuth under **Authentication → Providers → Google**.
-4. Set exact callback allowlists pointing to `<PUBLIC_ORIGIN>/auth/callback`.
+## 1. Configure Supabase
+Follow [Supabase setup](../SUPABASE_README.md). For an existing project check migration history first. Never replay the initial schema over an initialized database.
 
-## 2. Configure Cloudflare Worker & Secrets
-Copy `.dev.vars.example` to `.dev.vars` for local `wrangler dev`. In production, upload secrets with `wrangler secret put`:
-- `SUPABASE_SECRET_KEY`
-- `SESSION_ENCRYPTION_KEY`
-- `QUOTA_HMAC_KEY`
-- `CSRF_SECRET`
-
-Public values (`PUBLIC_ORIGIN`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPPORT_CONTACT`) live in `wrangler.jsonc` / environment bindings. Never prefix credentials with `VITE_`.
+## 2. Configure Cloudflare
+Use the root wrangler.jsonc. Set PUBLIC_ORIGIN to your actual HTTPS origin. Set SUPPORT_CONTACT. Match SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY with the web build. Keep /auth/callback routed to the SPA. Neither the browser nor Worker needs a service key. Check deployed redirects, the login callback, quota enforcement and CORS before releasing.
 
 ## 3. Build & Deploy
 ```bash

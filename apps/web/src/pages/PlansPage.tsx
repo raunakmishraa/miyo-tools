@@ -3,7 +3,7 @@ import { AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
 import { formatLocalResetTime, getNextUtcMidnightIso } from '@miyo/contracts';
 import { PricingSection } from '../components/PricingSection';
 import { useAuth } from '../shared/auth';
-import { ApiClientError, localApi } from '../shared/apiClient';
+import { ApiClientError, workspaceApi } from '../shared/apiClient';
 
 export function PlansPage() {
   const { isAuthenticated, entitlement, refreshMe, promptSignIn } = useAuth();
@@ -28,7 +28,7 @@ export function PlansPage() {
     }
     setSubmitting(true);
     try {
-      const res = await localApi.redeemActivationCode(code);
+      const res = await workspaceApi.redeemActivationCode(code);
       refreshMe();
       setCode('');
       setSuccess(

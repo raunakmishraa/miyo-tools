@@ -1,8 +1,5 @@
 import {
-  FREE_DAILY_LIMIT,
-  formatUtcDayKey,
   generateBase62Code,
-  getNextUtcMidnightIso,
   getQrPreset,
   validateCustomAlias,
   validateDestinationUrl,
@@ -19,17 +16,8 @@ import {
 } from '@miyo/contracts';
 import { buildQrRecipe } from './qrEngine';
 
-/**
- * Local Preview Persistence Store
- * Used ONLY when the Cloudflare Worker + Supabase backend is not yet connected
- * (e.g., running Vite locally). Enforces the exact same Release 1 contracts:
- * - Strict URL & alias validation
- * - Global case-sensitive codes & non-reusable tombstones
- * - Shared 5/day UTC quota (Free) & atomic 2-unit charge for Dynamic (new link)
- * - Idempotency key handling
- * - Account plan term & expiry tracking
- */
-const STORE_KEY = 'miyo_tools_local_store_v1';
+import { supabase } from './supabase';
+import type { User } from '@supabase/supabase-js';
 
 interface StoredLink extends Omit<ShortLinkRecord, 'linkedQrCount' | 'shortUrl' | 'status'> {
   status: 'active' | 'paused' | 'blocked' | 'deleted';
@@ -49,57 +37,90 @@ interface StoredQr {
   version: number;
 }
 
-interface StoredSubscription {
-  planId: 'starter' | 'business' | 'enterprise';
-  planName: string;
-  unlimitedLinks: boolean;
-  linkLimit: number | null;
-  qrLimit: number | null;
-  expiresAtUtc: string;
-}
-
-interface LocalDb {
+interface Workspace {
   sessionUser: UserProfile | null;
   links: StoredLink[];
   qrCodes: StoredQr[];
-  dailyUsage: Record<string, { shared: number; links: number; qr: number }>;
+  entitlement: EntitlementSummary;
   idempotency: Record<string, { payloadHash: string; response: unknown }>;
-  subscription: StoredSubscription | null;
-  reports: Array<{ reference: string; code: string; reason: ReportReason; note: string; createdAt: string }>;
-  localIssuedCodeDigests: Record<string, { planId: 'starter' | 'business' | 'enterprise'; termDays: number; linkLimit: number | null; qrLimit: number | null; redeemed: boolean }>;
 }
-
-function emptyDb(): LocalDb {
-  return {
-    sessionUser: null,
-    links: [],
-    qrCodes: [],
-    dailyUsage: {},
+let snapshot: Workspace | null = null;
+export function clearWorkspace() {
+  snapshot = null;
+}
+function readDb() {
+  if (!snapshot) throwErr(401, 'UNAUTHORIZED', 'Sign in to continue.');
+  return structuredClone(snapshot!);
+}
+function camel(row: Record<string, unknown>) {
+  return Object.fromEntries(
+    Object.entries(row).map(([key, value]) => [
+      key.replace(/_([a-z])/g, (_, c) => c.toUpperCase()),
+      value,
+    ]),
+  );
+}
+async function sync(
+  user: UserProfile,
+  action: string,
+  payload: Record<string, unknown>,
+  valid: () => boolean,
+) {
+  const { data, error } = await supabase.rpc('miyo_workspace', { action, payload });
+  if (!valid()) throw Error('Your session changed. Please retry.');
+  if (error) {
+    if (error.code === '23505') throwErr(409, 'ALIAS_TAKEN', 'This alias is already in use.');
+    if (error.message === 'QUOTA') throwErr(429, 'QUOTA_EXCEEDED', 'Daily limit reached.');
+    if (error.message === 'INVALID_CODE')
+      throwErr(422, 'INVALID_CODE', 'This code is invalid or already used.');
+    if (error.message === 'ACTIVE_TERM_EXISTS')
+      throwErr(409, 'ACTIVE_TERM_EXISTS', 'You already have an active plan.');
+    throwErr(503, 'DEPENDENCY_ERROR', 'Could not sync the workspace. Refresh and try again.');
+  }
+  if (data.replay) throw Error('Already saved. Refresh your workspace to see the result.');
+  if (data.userId !== user.id) throw Error('Account changed. Reload to continue.');
+  snapshot = {
+    sessionUser: { ...user, workspaceId: data.workspace },
+    links: data.links.map(camel),
+    qrCodes: data.qr.map(camel),
+    entitlement: data.entitlement,
     idempotency: {},
-    subscription: null,
-    reports: [],
-    localIssuedCodeDigests: {},
   };
+  return snapshot;
 }
-
-function readDb(): LocalDb {
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return emptyDb();
-    return { ...emptyDb(), ...(JSON.parse(raw) as Partial<LocalDb>) };
-  } catch {
-    return emptyDb();
-  }
+export async function loadWorkspace(user: User, valid: () => boolean) {
+  await sync(
+    {
+      id: user.id,
+      email: user.email!,
+      displayName:
+        typeof user.user_metadata.full_name === 'string'
+          ? user.user_metadata.full_name
+          : user.email!.split('@')[0]!,
+      workspaceId: '',
+      workspaceName: 'Personal workspace',
+      suspended: false,
+      createdAt: user.created_at,
+      lastAuthAt: user.last_sign_in_at ?? user.created_at,
+      authMode: 'supabase',
+    },
+    'read',
+    {},
+    valid,
+  );
+  return workspaceApi.getMe();
 }
-
-function writeDb(db: LocalDb): void {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(db));
-  } catch {
-    // Ignore quota error
-  }
+async function save(db: Workspace, action: string, payload: Record<string, unknown>) {
+  const user = db.sessionUser!;
+  const state = await sync(
+    user,
+    action,
+    { ...payload, workspace: user.workspaceId },
+    () => snapshot?.sessionUser?.id === user.id,
+  );
+  state.idempotency = db.idempotency;
+  return state.entitlement;
 }
-
 function origin(): string {
   return typeof window !== 'undefined' ? window.location.origin : 'https://miyo-tools.workers.dev';
 }
@@ -112,62 +133,11 @@ function managedHosts(): string[] {
   return hosts;
 }
 
-function currentUsage(db: LocalDb) {
-  const day = formatUtcDayKey();
-  return db.dailyUsage[day] ?? { shared: 0, links: 0, qr: 0 };
+function resolveEntitlement(db: Workspace) {
+  return db.entitlement;
 }
 
-function setUsage(db: LocalDb, next: { shared: number; links: number; qr: number }) {
-  const day = formatUtcDayKey();
-  db.dailyUsage[day] = next;
-}
-
-function resolveEntitlement(db: LocalDb): EntitlementSummary {
-  const usage = currentUsage(db);
-  const resetsAtUtc = getNextUtcMidnightIso();
-  const sub = db.subscription;
-  if (sub && new Date(sub.expiresAtUtc).getTime() > Date.now()) {
-    return {
-      planId: sub.planId,
-      planName: sub.planName,
-      unlimitedLinks: sub.unlimitedLinks,
-      remainingShared: null,
-      sharedLimit: null,
-      remainingLinks: sub.unlimitedLinks
-        ? null
-        : Math.max(0, (sub.linkLimit ?? 0) - usage.links),
-      linkLimit: sub.linkLimit,
-      remainingQr:
-        sub.qrLimit === null ? null : Math.max(0, sub.qrLimit - usage.qr),
-      qrLimit: sub.qrLimit,
-      usedToday: usage.links + usage.qr,
-      usedTodayLinks: usage.links,
-      usedTodayQr: usage.qr,
-      scope: 'account_term',
-      resetsAtUtc,
-      expiresAtUtc: sub.expiresAtUtc,
-    };
-  }
-  return {
-    planId: 'free',
-    planName: 'Free',
-    unlimitedLinks: false,
-    remainingShared: Math.max(0, FREE_DAILY_LIMIT - usage.shared),
-    sharedLimit: FREE_DAILY_LIMIT,
-    remainingLinks: null,
-    linkLimit: null,
-    remainingQr: null,
-    qrLimit: null,
-    usedToday: usage.shared,
-    usedTodayLinks: 0,
-    usedTodayQr: 0,
-    scope: 'ip_utc_day',
-    resetsAtUtc,
-    expiresAtUtc: null,
-  };
-}
-
-function toLinkRecord(db: LocalDb, link: StoredLink): ShortLinkRecord {
+function toLinkRecord(db: Workspace, link: StoredLink): ShortLinkRecord {
   const linkedQrCount = db.qrCodes.filter((q) => q.linkedLinkId === link.id).length;
   return {
     id: link.id,
@@ -186,16 +156,10 @@ function toLinkRecord(db: LocalDb, link: StoredLink): ShortLinkRecord {
   };
 }
 
-function toQrRecord(db: LocalDb, qr: StoredQr): QrCodeRecord {
-  const linked = qr.linkedLinkId
-    ? db.links.find((l) => l.id === qr.linkedLinkId)
-    : undefined;
+function toQrRecord(db: Workspace, qr: StoredQr): QrCodeRecord {
+  const linked = qr.linkedLinkId ? db.links.find((l) => l.id === qr.linkedLinkId) : undefined;
   const payload =
-    qr.mode === 'static'
-      ? qr.staticPayload ?? ''
-      : linked
-      ? `${origin()}/r/${linked.code}`
-      : '';
+    qr.mode === 'static' ? (qr.staticPayload ?? '') : linked ? `${origin()}/r/${linked.code}` : '';
   return {
     id: qr.id,
     workspaceId: qr.workspaceId,
@@ -229,7 +193,7 @@ function throwErr(
   status: number,
   code: string,
   message: string,
-  fieldErrors?: Record<string, string>
+  fieldErrors?: Record<string, string>,
 ): never {
   throw new ApiClientError(status, {
     code,
@@ -246,16 +210,13 @@ async function sha256Hex(value: string): Promise<string> {
     .join('');
 }
 
-function allocateUniqueCode(db: LocalDb, customAlias?: string): string {
+function allocateUniqueCode(db: Workspace, customAlias?: string): string {
   if (customAlias) {
     const taken = db.links.some((l) => l.code === customAlias);
     if (taken) {
-      throwErr(
-        409,
-        'ALIAS_TAKEN',
-        'That custom alias is already taken. Try a different alias.',
-        { customAlias: 'This alias is already in use. Choose another.' }
-      );
+      throwErr(409, 'ALIAS_TAKEN', 'That custom alias is already taken. Try a different alias.', {
+        customAlias: 'This alias is already in use. Choose another.',
+      });
     }
     return customAlias;
   }
@@ -268,92 +229,18 @@ function allocateUniqueCode(db: LocalDb, customAlias?: string): string {
   throwErr(503, 'DEPENDENCY_ERROR', 'Could not allocate a unique code. Please retry.');
 }
 
-function chargeUnits(db: LocalDb, linkUnits: number, qrUnits: number): void {
-  const ent = resolveEntitlement(db);
-  const usage = currentUsage(db);
-  if (ent.scope === 'ip_utc_day') {
-    const total = linkUnits + qrUnits;
-    if ((ent.remainingShared ?? 0) < total) {
-      throwErr(
-        429,
-        'QUOTA_EXCEEDED',
-        `This action requires ${total} ${total === 1 ? 'creation' : 'creations'}, and ${
-          ent.remainingShared ?? 0
-        } remain today. Your Free balance resets at 00:00 UTC.`
-      );
-    }
-    setUsage(db, { ...usage, shared: usage.shared + total });
-    return;
-  }
-  if (qrUnits > 0 && ent.qrLimit !== null && (ent.remainingQr ?? 0) < qrUnits) {
-    throwErr(
-      429,
-      'QUOTA_EXCEEDED',
-      `Your ${ent.planName} QR allowance has been reached for today.`
-    );
-  }
-  setUsage(db, {
-    ...usage,
-    links: usage.links + linkUnits,
-    qr: usage.qr + qrUnits,
-  });
-}
-
-export const localApi = {
+export const workspaceApi = {
   getMe(): MeResponse | null {
+    if (!snapshot) return null;
     const db = readDb();
     if (!db.sessionUser) return null;
-    const activeLinks = db.links.filter(
-      (l) => l.status === 'active' && !l.archivedAt
-    ).length;
+    const activeLinks = db.links.filter((l) => l.status === 'active' && !l.archivedAt).length;
     const savedQrCodes = db.qrCodes.length;
     return {
       user: db.sessionUser,
       entitlement: resolveEntitlement(db),
       counts: { activeLinks, savedQrCodes },
-      csrfToken: 'local-preview-csrf',
     };
-  },
-
-  signInLocal(displayName = 'Alex Gurung', email = 'member@school.example'): MeResponse {
-    const db = readDb();
-    const now = new Date().toISOString();
-    const user: UserProfile = db.sessionUser ?? {
-      id: 'local-user-1',
-      email,
-      displayName,
-      workspaceId: 'local-ws-1',
-      workspaceName: 'Personal workspace',
-      suspended: false,
-      createdAt: now,
-      lastAuthAt: now,
-      authMode: 'local-preview',
-    };
-    user.lastAuthAt = now;
-    db.sessionUser = user;
-    writeDb(db);
-    return localApi.getMe()!;
-  },
-
-  signOut(): void {
-    const db = readDb();
-    db.sessionUser = null;
-    writeDb(db);
-  },
-
-  resolveRedirectCode(code: string):
-    | { state: 'active'; destination: string }
-    | { state: 'missing' }
-    | { state: 'deleted' }
-    | { state: 'unavailable' } {
-    const db = readDb();
-    const found = db.links.find((l) => l.code === code);
-    if (!found) return { state: 'missing' };
-    if (found.status === 'deleted') return { state: 'deleted' };
-    if (found.status === 'paused' || found.status === 'blocked') {
-      return { state: 'unavailable' };
-    }
-    return { state: 'active', destination: found.destination };
   },
 
   listLinks(params?: {
@@ -385,7 +272,7 @@ export const localApi = {
         (l) =>
           l.title.toLowerCase().includes(search) ||
           l.code.toLowerCase().includes(search) ||
-          l.destination.toLowerCase().includes(search)
+          l.destination.toLowerCase().includes(search),
       );
     }
 
@@ -446,7 +333,7 @@ export const localApi = {
         d: urlCheck.normalized,
         ti: titleCheck.value,
         a: aliasCheck.value,
-      })
+      }),
     );
     const existing = db.idempotency[input.idempotencyKey];
     if (existing) {
@@ -461,7 +348,6 @@ export const localApi = {
     }
 
     const code = allocateUniqueCode(db, aliasCheck.value || undefined);
-    chargeUnits(db, 1, 0);
 
     const now = new Date().toISOString();
     const stored: StoredLink = {
@@ -484,11 +370,15 @@ export const localApi = {
       entitlement: resolveEntitlement(db),
     };
     db.idempotency[input.idempotencyKey] = { payloadHash, response };
-    writeDb(db);
+    response.entitlement = await save(db, 'create', {
+      link: stored,
+      key: input.idempotencyKey,
+      hash: payloadHash,
+    });
     return response;
   },
 
-  updateLink(
+  async updateLink(
     id: string,
     patch: {
       title?: string;
@@ -496,8 +386,8 @@ export const localApi = {
       status?: 'active' | 'paused';
       archived?: boolean;
       version: number;
-    }
-  ): ShortLinkRecord {
+    },
+  ): Promise<ShortLinkRecord> {
     const db = readDb();
     if (!db.sessionUser) throwErr(401, 'UNAUTHORIZED', 'Sign in to continue.');
     const target = db.links.find((l) => l.id === id && l.status !== 'deleted');
@@ -532,11 +422,11 @@ export const localApi = {
     }
     target.version += 1;
     target.updatedAt = new Date().toISOString();
-    writeDb(db);
+    await save(db, 'edit', { link: target });
     return toLinkRecord(db, target);
   },
 
-  deleteLink(id: string): { deletedId: string; affectedQrCount: number } {
+  async deleteLink(id: string) {
     const db = readDb();
     if (!db.sessionUser) throwErr(401, 'UNAUTHORIZED', 'Sign in to continue.');
     const target = db.links.find((l) => l.id === id && l.status !== 'deleted');
@@ -548,7 +438,7 @@ export const localApi = {
     target.archivedAt = null;
     target.updatedAt = new Date().toISOString();
     target.version += 1;
-    writeDb(db);
+    await save(db, 'remove_link', { id });
     return { deletedId: id, affectedQrCount };
   },
 
@@ -576,7 +466,7 @@ export const localApi = {
         (q) =>
           q.title.toLowerCase().includes(search) ||
           q.payload.toLowerCase().includes(search) ||
-          q.hostname.toLowerCase().includes(search)
+          q.hostname.toLowerCase().includes(search),
       );
     }
     items.sort((a, b) => {
@@ -638,7 +528,7 @@ export const localApi = {
         ti: titleCheck.value,
         a: input.customAlias ?? '',
         p: preset.id,
-      })
+      }),
     );
     const existing = db.idempotency[input.idempotencyKey];
     if (existing) {
@@ -664,7 +554,6 @@ export const localApi = {
       if (Object.keys(fieldErrors).length > 0) {
         throwErr(422, 'VALIDATION_ERROR', 'Fix the highlighted fields.', fieldErrors);
       }
-      chargeUnits(db, 0, 1);
       storedQr = {
         id: crypto.randomUUID(),
         workspaceId: db.sessionUser.workspaceId,
@@ -682,15 +571,12 @@ export const localApi = {
       if (Object.keys(fieldErrors).length > 0) {
         throwErr(422, 'VALIDATION_ERROR', 'Fix the highlighted fields.', fieldErrors);
       }
-      const linked = db.links.find(
-        (l) => l.id === input.selectedLinkId && l.status === 'active'
-      );
+      const linked = db.links.find((l) => l.id === input.selectedLinkId && l.status === 'active');
       if (!linked) {
         throwErr(422, 'VALIDATION_ERROR', 'Select an active short link from your workspace.', {
           selectedLinkId: 'Choose an active link.',
         });
       }
-      chargeUnits(db, 0, 1);
       storedQr = {
         id: crypto.randomUUID(),
         workspaceId: db.sessionUser.workspaceId,
@@ -714,7 +600,6 @@ export const localApi = {
         throwErr(422, 'VALIDATION_ERROR', 'Fix the highlighted fields.', fieldErrors);
       }
       const code = allocateUniqueCode(db, aliasCheck.value || undefined);
-      chargeUnits(db, 1, 1);
       charge = 2;
 
       createdLink = {
@@ -755,11 +640,16 @@ export const localApi = {
       entitlement: resolveEntitlement(db),
     };
     db.idempotency[input.idempotencyKey] = { payloadHash, response };
-    writeDb(db);
+    response.entitlement = await save(db, 'create', {
+      link: createdLink ?? undefined,
+      qr: storedQr,
+      key: input.idempotencyKey,
+      hash: payloadHash,
+    });
     return response;
   },
 
-  renameQrCode(id: string, title: string, version: number): QrCodeRecord {
+  async renameQrCode(id: string, title: string, version: number): Promise<QrCodeRecord> {
     const db = readDb();
     if (!db.sessionUser) throwErr(401, 'UNAUTHORIZED', 'Sign in to continue.');
     const target = db.qrCodes.find((q) => q.id === id);
@@ -776,103 +666,27 @@ export const localApi = {
     target.title = check.value;
     target.updatedAt = new Date().toISOString();
     target.version += 1;
-    writeDb(db);
+    await save(db, 'rename', { qr: target });
     return toQrRecord(db, target);
   },
 
-  deleteQrCode(id: string): void {
+  async deleteQrCode(id: string) {
     const db = readDb();
     if (!db.sessionUser) throwErr(401, 'UNAUTHORIZED', 'Sign in to continue.');
     db.qrCodes = db.qrCodes.filter((q) => q.id !== id);
-    writeDb(db);
+    await save(db, 'remove_qr', { id });
   },
 
-  /**
-   * Generates a one-time code locally for testing redemption ONLY in local preview mode.
-   * No plaintext activation code is hardcoded in the repository.
-   */
-  async issueLocalTestCode(planId: 'starter' | 'business' | 'enterprise' = 'business'): Promise<string> {
-    const db = readDb();
-    const bytes = new Uint8Array(16);
-    crypto.getRandomValues(bytes);
-    const hex = Array.from(bytes)
-      .map((b) => b.toString(16).padStart(2, '0').toUpperCase())
-      .join('');
-    const plaintext = `MIYO-${hex.slice(0, 5)}-${hex.slice(5, 10)}-${hex.slice(10, 15)}-${hex.slice(15, 20)}`;
-    const digest = await sha256Hex(plaintext);
-    db.localIssuedCodeDigests[digest] = {
-      planId,
-      termDays: planId === 'enterprise' ? 365 : 30,
-      linkLimit: planId === 'starter' ? 500 : null,
-      qrLimit: planId === 'starter' ? 100 : planId === 'business' ? 200 : null,
-      redeemed: false,
+  async redeemActivationCode(rawCode: string) {
+    return {
+      entitlement: await save(readDb(), 'redeem', {
+        digest: await sha256Hex(rawCode.trim().toUpperCase()),
+      }),
     };
-    writeDb(db);
-    return plaintext;
   },
-
-  async redeemActivationCode(rawCode: string): Promise<{ entitlement: EntitlementSummary }> {
-    const db = readDb();
-    if (!db.sessionUser) throwErr(401, 'UNAUTHORIZED', 'Sign in before activating a code.');
-    if (db.subscription && new Date(db.subscription.expiresAtUtc).getTime() > Date.now()) {
-      throwErr(
-        409,
-        'ACTIVE_TERM_EXISTS',
-        'You already have an active plan term. Stacking is not allowed; your code was not used.'
-      );
-    }
-    const normalized = rawCode.trim().toUpperCase();
-    if (!normalized) {
-      throwErr(422, 'VALIDATION_ERROR', 'Enter an activation code.', {
-        code: 'Activation code is required.',
-      });
-    }
-    const digest = await sha256Hex(normalized);
-    const entry = db.localIssuedCodeDigests[digest];
-    if (!entry || entry.redeemed) {
-      throwErr(422, 'INVALID_CODE', 'This activation code is invalid, expired, or already used.');
-    }
-    entry.redeemed = true;
-    const expiresAtUtc = new Date(Date.now() + entry.termDays * 86400_000).toISOString();
-    const planName =
-      entry.planId === 'starter'
-        ? 'Starter'
-        : entry.planId === 'business'
-        ? 'Business'
-        : 'Enterprise';
-    db.subscription = {
-      planId: entry.planId,
-      planName,
-      unlimitedLinks: entry.planId !== 'starter',
-      linkLimit: entry.linkLimit,
-      qrLimit: entry.qrLimit,
-      expiresAtUtc,
-    };
-    writeDb(db);
-    return { entitlement: resolveEntitlement(db) };
-  },
-
-  submitReport(code: string, reason: ReportReason, note: string): { reference: string } {
-    const db = readDb();
-    const reference = `RPT-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-    db.reports.unshift({
-      reference,
-      code: code.trim().slice(0, 48),
-      reason,
-      note: note.trim().slice(0, 500),
-      createdAt: new Date().toISOString(),
-    });
-    writeDb(db);
-    return { reference };
-  },
-
-  deleteAccount(): void {
-    const db = readDb();
-    db.sessionUser = null;
-    db.links = [];
-    db.qrCodes = [];
-    db.subscription = null;
-    db.idempotency = {};
-    writeDb(db);
+  async submitReport(code: string, reason: ReportReason, note: string) {
+    const { data, error } = await supabase.rpc('miyo_report', { code, reason, note });
+    if (error) throw Error('Unable to submit your report.');
+    return { reference: String(data) };
   },
 };

@@ -175,7 +175,7 @@ export function PricingSection({ heading = 'Simple plans for everyday links' }: 
         title={selectedPlan ? `${selectedPlan.name} plan summary` : 'Plan summary'}
         description={
           selectedPlan?.id === 'free'
-            ? 'NPR 0/mo · Start immediately with a Google account.'
+            ? 'NPR 0/mo · Sign in with Google or email.'
             : selectedPlan
             ? `${selectedPlan.currency ?? ''} ${selectedPlan.priceAmount}${selectedPlan.priceSuffix ?? ''} · Monthly term via administrator-issued activation code.`
             : undefined

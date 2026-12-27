@@ -25,7 +25,7 @@ import {
   type ShortLinkRecord,
 } from '@miyo/contracts';
 import { useAuth } from '../../shared/auth';
-import { ApiClientError, localApi } from '../../shared/apiClient';
+import { ApiClientError, workspaceApi } from '../../shared/apiClient';
 import { copyToClipboard } from '../../shared/clipboard';
 import {
   clearPendingDraft,
@@ -88,7 +88,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
       return;
     }
     try {
-      const list = localApi.listLinks({ status: 'active', pageSize: 100 });
+      const list = workspaceApi.listLinks({ status: 'active', pageSize: 100 });
       setOwnedLinks(list.items);
       const paramLinkId = searchParams.get('linkId');
       if (paramLinkId && list.items.some((l) => l.id === paramLinkId)) {
@@ -202,7 +202,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
 
     setSubmitting(true);
     try {
-      const response = await localApi.createQrCode({
+      const response = await workspaceApi.createQrCode({
         mode,
         destination: mode === 'dynamic_existing' ? undefined : normalizedDest,
         selectedLinkId: mode === 'dynamic_existing' ? selectedLinkId : undefined,

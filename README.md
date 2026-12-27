@@ -10,8 +10,8 @@ Release 1 ships exactly two tools:
 
 - `packages/contracts/` — Shared TypeScript types, strict URL/alias validation, Base62 code generator, reserved words, plan definitions, and tested QR presets.
 - `apps/web/` — React 19 + TypeScript + Vite + Tailwind CSS v4 frontend with self-hosted Inter Variable, theme-aware attached Miyo logo variants, local QR encoder (`qrcode` 1.5.4) + independent byte decoder (`jsqr` 1.4.0).
-- `apps/worker/` — Cloudflare Worker handling `/r/{code}` fast public redirects, `/auth/*`, `/api/v1/*`, security headers, and static asset fallback.
-- `supabase/` — PostgreSQL schema migration (`0001_initial_schema.sql`), RLS policies, atomic RPCs, plan seed, and SQL test checklist.
+- `apps/worker/` — Cloudflare Worker handling `/r/{code}` fast public redirects, health checks, security headers, and static asset fallback.
+- `supabase/` — PostgreSQL migrations, RLS policies, atomic RPCs, plan seed, and SQL test checklist.
 - `scripts/issue-code.mjs` — Audited operator script to generate 160-bit one-time activation codes (outputs SHA-256 digest SQL only).
 
 ## Local Development
@@ -24,6 +24,4 @@ npm run build
 npm run dev
 ```
 
-When running `npm run dev` without a connected Supabase / Cloudflare Worker backend, the `/sign-in` screen offers a clearly labeled **Local preview workspace** that enforces the same validation, 5/day shared UTC quota, tombstone deletion, static/dynamic QR verification, and test code redemption rules inside your browser.
-
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for zero-cost Cloudflare Workers + Supabase deployment instructions.
+Sign in with email and password or Google. New users can create an account and confirm their email. The app connects to the linked Supabase project even during local development. Use a separate project for isolated testing. See [Auth setup](SUPABASE_README.md) and [deployment](docs/DEPLOYMENT.md).

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QrCode, Search, Trash2 } from 'lucide-react';
 import type { QrCodeRecord } from '@miyo/contracts';
-import { localApi } from '../../shared/apiClient';
+import { workspaceApi } from '../../shared/apiClient';
 import { useAuth } from '../../shared/auth';
 import { Dialog } from '../../components/Dialog';
 
@@ -15,7 +15,7 @@ export function QrCodesPage() {
 
   const load = useCallback(() => {
     try {
-      setItems(localApi.listQrCodes({ search, mode, pageSize: 20 }).items);
+      setItems(workspaceApi.listQrCodes({ search, mode, pageSize: 20 }).items);
     } catch {
       setItems([]);
     }
@@ -25,12 +25,16 @@ export function QrCodesPage() {
     load();
   }, [load]);
 
-  const handleDelete = () => {
-    if (!deleteTarget) return;
-    localApi.deleteQrCode(deleteTarget.id);
-    setDeleteTarget(null);
-    load();
-    refreshMe();
+  const handleDelete = async () => {
+    try {
+      if (!deleteTarget) return;
+      await workspaceApi.deleteQrCode(deleteTarget.id);
+      setDeleteTarget(null);
+      load();
+      refreshMe();
+    } catch {
+      window.alert('Unable to save changes. Refresh the workspace and try again.');
+    }
   };
 
   return (
@@ -44,7 +48,10 @@ export function QrCodesPage() {
             Stored recipes re-render and verify locally at no extra cost.
           </p>
         </div>
-        <Link to="/tools/qr-generator" className="miyo-btn-primary no-underline self-start sm:self-auto">
+        <Link
+          to="/tools/qr-generator"
+          className="miyo-btn-primary no-underline self-start sm:self-auto"
+        >
           <QrCode className="w-4 h-4" aria-hidden="true" />
           Generate QR code
         </Link>
@@ -116,7 +123,10 @@ export function QrCodesPage() {
               </div>
 
               <div className="mt-auto flex items-center gap-2 pt-2">
-                <Link to={`/app/qr/${qr.id}`} className="miyo-btn-secondary flex-1 no-underline min-h-[40px] text-[13px]">
+                <Link
+                  to={`/app/qr/${qr.id}`}
+                  className="miyo-btn-secondary flex-1 no-underline min-h-[40px] text-[13px]"
+                >
                   Open & export
                 </Link>
                 <button
@@ -146,7 +156,11 @@ export function QrCodesPage() {
               : 'Removing this QR record will not delete its linked short URL in My links.'}
           </p>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setDeleteTarget(null)} className="miyo-btn-secondary">
+            <button
+              type="button"
+              onClick={() => setDeleteTarget(null)}
+              className="miyo-btn-secondary"
+            >
               Cancel
             </button>
             <button type="button" onClick={handleDelete} className="miyo-btn-danger">

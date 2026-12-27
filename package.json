@@ -19,6 +19,8 @@
     "build:worker": "npm --workspace @miyo/worker run build",
     "typecheck": "npm --workspace @miyo/contracts run typecheck && npm --workspace @miyo/web run typecheck && npm --workspace @miyo/worker run typecheck",
     "test": "npm --workspace @miyo/contracts run test",
-    "issue-code": "node scripts/issue-code.mjs"
+    "issue-code": "node scripts/issue-code.mjs",
+    "predev": "npm -w @miyo/contracts run build",
+    "pretypecheck": "npm -w @miyo/contracts run build"
   }
 }

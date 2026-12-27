@@ -70,7 +70,7 @@ export interface UserProfile {
   suspended: boolean;
   createdAt: string;
   lastAuthAt: string;
-  authMode: 'supabase' | 'local-preview';
+  authMode: 'supabase';
 }
 
 export interface MeResponse {
@@ -80,7 +80,6 @@ export interface MeResponse {
     activeLinks: number;
     savedQrCodes: number;
   };
-  csrfToken: string;
 }
 
 export interface ShortLinkRecord {

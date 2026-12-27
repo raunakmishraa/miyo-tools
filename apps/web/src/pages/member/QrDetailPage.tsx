@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Copy, Download, ExternalLink, ShieldCheck, Trash2 } from 'lucide-react';
 import { QR_EXPORT_SIZES, type QrCodeRecord, type QrExportSize } from '@miyo/contracts';
-import { localApi } from '../../shared/apiClient';
+import { workspaceApi } from '../../shared/apiClient';
 import { useAuth } from '../../shared/auth';
 import { copyToClipboard } from '../../shared/clipboard';
 import {
@@ -25,7 +25,7 @@ export function QrDetailPage() {
 
   useEffect(() => {
     try {
-      const rec = localApi.getQrCode(id);
+      const rec = workspaceApi.getQrCode(id);
       setQr(rec);
       setTitle(rec.title);
       if (rec.payload) {
@@ -48,11 +48,15 @@ export function QrDetailPage() {
     );
   }
 
-  const handleRename = (e: React.FormEvent) => {
-    e.preventDefault();
-    const updated = localApi.renameQrCode(qr.id, title, qr.version);
-    setQr(updated);
-    setSavedMsg('Title updated.');
+  const handleRename = async (e: React.FormEvent) => {
+    try {
+      e.preventDefault();
+      const updated = await workspaceApi.renameQrCode(qr.id, title, qr.version);
+      setQr(updated);
+      setSavedMsg('Title updated.');
+    } catch {
+      window.alert('Unable to save changes. Refresh the workspace and try again.');
+    }
   };
 
   const handleCopy = async () => {
@@ -63,10 +67,14 @@ export function QrDetailPage() {
     }
   };
 
-  const handleDelete = () => {
-    localApi.deleteQrCode(qr.id);
-    refreshMe();
-    navigate('/app/qr');
+  const handleDelete = async () => {
+    try {
+      await workspaceApi.deleteQrCode(qr.id);
+      refreshMe();
+      navigate('/app/qr');
+    } catch {
+      window.alert('Unable to save changes. Refresh the workspace and try again.');
+    }
   };
 
   return (
@@ -153,7 +161,11 @@ export function QrDetailPage() {
               </p>
               <p className="mt-1 text-[14px] break-all font-mono">{qr.payload || 'Link removed'}</p>
             </div>
-            {savedMsg && <p role="status" className="text-[13px] text-[var(--color-action-ink)]">{savedMsg}</p>}
+            {savedMsg && (
+              <p role="status" className="text-[13px] text-[var(--color-action-ink)]">
+                {savedMsg}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               <button type="submit" className="miyo-btn-primary">
                 Save title
@@ -163,7 +175,10 @@ export function QrDetailPage() {
                 {copied ? 'Copied' : 'Copy URL'}
               </button>
               {qr.linkedLinkId && (
-                <Link to={`/app/links/${qr.linkedLinkId}`} className="miyo-btn-secondary no-underline">
+                <Link
+                  to={`/app/links/${qr.linkedLinkId}`}
+                  className="miyo-btn-secondary no-underline"
+                >
                   <ExternalLink className="w-4 h-4" />
                   Open linked record
                 </Link>

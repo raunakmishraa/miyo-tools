@@ -1,14 +1,11 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useEffect, useState } from 'react';
 import type { EntitlementSummary, MeResponse, UserProfile } from '@miyo/contracts';
-import { localApi } from './apiClient';
+import { workspaceApi } from './apiClient';
 import { clearPendingDraft } from './draftStorage';
 import { SignInModal } from '../components/SignInModal';
 
-function getCookie(name: string): string | null {
-  if (typeof document === 'undefined') return null;
-  const match = document.cookie.match(new RegExp(`(^|; )${name}=([^;]+)`));
-  return match ? (match[2] ?? null) : null;
-}
+import { supabase } from './supabase';
+import { loadWorkspace, clearWorkspace } from './apiClient';
 
 interface AuthContextValue {
   isAuthenticated: boolean;
@@ -16,71 +13,93 @@ interface AuthContextValue {
   entitlement: EntitlementSummary | null;
   counts: { activeLinks: number; savedQrCodes: number };
   refreshMe: () => void;
-  signInLocal: (displayName?: string, email?: string) => void;
-  signOut: () => void;
-  deleteAccount: () => void;
+  signOut: () => Promise<void>;
+  authError: string;
   promptSignIn: (returnRoute?: string) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function parseSessionCookie(value: string): { access_token: string; refresh_token: string; expires_in: number } | null {
-  try {
-    const parsed = JSON.parse(value);
-    if (parsed.access_token && parsed.refresh_token) {
-      return parsed;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [me, setMe] = useState<MeResponse | null>(() => {
-    const cookie = getCookie('miyo_session');
-    const parsed = cookie ? parseSessionCookie(cookie) : null;
-    if (parsed) {
-      const user: UserProfile = {
-        id: 'supabase-user',
-        email: parsed.access_token ? 'supabase@user' : 'member@miyo.example',
-        displayName: 'Supabase User',
-        workspaceId: 'supabase-ws-1',
-        workspaceName: 'Supabase workspace',
-        suspended: false,
-        createdAt: new Date().toISOString(),
-        lastAuthAt: new Date().toISOString(),
-        authMode: 'supabase',
-      };
-      localApi.signInLocal(user.displayName, user.email);
-      return localApi.getMe();
-    }
-    return localApi.getMe();
-  });
+  const [me, setMe] = useState<MeResponse | null>(null);
+  const [ready, setReady] = useState(false);
+  const [authError, setError] = useState('');
+  useEffect(() => {
+    let revision = 0;
+    let currentUser = '';
+    let active = '';
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      const current = ++revision;
+      if (!session) {
+        active = '';
+        currentUser = '';
+        clearWorkspace();
+        setMe(null);
+        setReady(true);
+        if (event === 'SIGNED_OUT') {
+          clearPendingDraft();
+          setError('');
+        }
+        return;
+      }
+      if (active === session.access_token) return;
+      if (currentUser && currentUser !== session.user.id) {
+        clearWorkspace();
+        clearPendingDraft();
+        setReady(false);
+        setMe(null);
+      }
+      currentUser = session.user.id;
+      // Do not call back into Auth while the SDK holds its session lock.
+      setTimeout(async () => {
+        if (current !== revision) return;
+        try {
+          const { data, error } = await supabase.auth.getUser(session.access_token);
+          if (error || !data.user?.email || data.user.is_anonymous)
+            throw Error('Session verification failed. Sign in again.');
+          if (current !== revision) return;
+          const next = await loadWorkspace(data.user, () => current === revision);
+          if (current !== revision) return;
+          active = session.access_token;
+          setMe(next);
+          setModalOpen(false);
+          setError('');
+        } catch (e) {
+          if (current !== revision) return;
+          active = '';
+          clearWorkspace();
+          setMe(null);
+          setError(e instanceof Error ? e.message : 'Unable to open workspace.');
+        } finally {
+          if (current === revision) setReady(true);
+        }
+      }, 0);
+    });
+    return () => {
+      revision++;
+      subscription.unsubscribe();
+    };
+  }, []);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalReturnRoute, setModalReturnRoute] = useState('/');
 
   const refreshMe = useCallback(() => {
-    setMe(localApi.getMe());
+    setMe(workspaceApi.getMe());
   }, []);
 
-  const signInLocal = useCallback((displayName?: string, email?: string) => {
-    const next = localApi.signInLocal(displayName, email);
-    setMe(next);
-  }, []);
-
-  const signOut = useCallback(() => {
-    localApi.signOut();
+  const signOut = useCallback(async () => {
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) {
+      window.alert('Sign out failed. Check your connection and retry.');
+      return;
+    }
+    clearWorkspace();
     clearPendingDraft();
     setMe(null);
-    document.cookie = 'miyo_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
-  }, []);
-
-  const deleteAccount = useCallback(() => {
-    localApi.deleteAccount();
-    clearPendingDraft();
-    setMe(null);
-    document.cookie = 'miyo_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax';
+    sessionStorage.removeItem('miyo-return');
+    location.replace('/');
   }, []);
 
   const promptSignIn = useCallback((returnRoute = '/') => {
@@ -95,17 +114,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       entitlement: me?.entitlement ?? null,
       counts: me?.counts ?? { activeLinks: 0, savedQrCodes: 0 },
       refreshMe,
-      signInLocal,
+      authError,
       signOut,
-      deleteAccount,
+
       promptSignIn,
     }),
-    [me, refreshMe, signInLocal, signOut, deleteAccount, promptSignIn]
+    [me, refreshMe, authError, signOut, promptSignIn],
   );
 
   return (
     <AuthContext.Provider value={value}>
-      {children}
+      {ready ? (
+        children
+      ) : (
+        <p role="status" className="p-8">
+          Checking session…
+        </p>
+      )}
       <SignInModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}

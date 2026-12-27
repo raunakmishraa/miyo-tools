@@ -1,6 +1,5 @@
 import type { Env } from './types.ts';
 import { handleRedirect } from './redirect/handler.ts';
-import { handleAuth } from './auth/handler.ts';
 import { handleApi } from './api/handler.ts';
 import { applySecurityHeaders, errorResponse } from './security/headers.ts';
 
@@ -22,15 +21,6 @@ export default {
     }
     if (pathname.startsWith('/api/')) {
       return errorResponse(404, 'NOT_FOUND', 'API endpoint not found.', requestId);
-    }
-
-    // 3. OAuth BFF handlers
-    if (
-      pathname === '/auth/google' ||
-      pathname === '/auth/callback' ||
-      pathname === '/auth/logout'
-    ) {
-      return handleAuth(request, env, pathname, requestId);
     }
 
     // 4. Static assets and SPA fallback served via Cloudflare Assets binding

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, Flag } from 'lucide-react';
 import { SUPPORT_FALLBACK_EMAIL, type ReportReason } from '@miyo/contracts';
-import { localApi } from '../shared/apiClient';
+import { workspaceApi } from '../shared/apiClient';
 
 export function ReportPage() {
   const [searchParams] = useSearchParams();
@@ -12,7 +12,7 @@ export function ReportPage() {
   const [reference, setReference] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!code.trim()) {
       setError('Enter the short link code or URL you want to report.');
@@ -20,8 +20,8 @@ export function ReportPage() {
     }
     setError('');
     const cleanCode = code.trim().replace(/^https?:\/\/[^/]+\/r\//, '');
-    const res = localApi.submitReport(cleanCode, reason, note);
-    setReference(res.reference);
+    try{const res = await workspaceApi.submitReport(cleanCode, reason, note);
+    setReference(res.reference);}catch{setError('Unable to submit your report. Try again.')}
   };
 
   return (
@@ -127,7 +127,7 @@ export function PrivacyPage() {
             What we store
           </h2>
           <p>
-            Google account ID, display name, email, saved short link destinations and titles,
+            Supabase account ID, display name, email, saved short link destinations and titles,
             QR code rendering recipes (not image blobs), plan entitlements, and abuse reports.
           </p>
         </section>

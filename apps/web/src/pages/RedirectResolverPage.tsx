@@ -1,23 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { localApi } from '../shared/apiClient';
+import {supabase} from '../shared/supabase';
 
-/**
- * Local preview resolver for /r/:code.
- * In production, the Cloudflare Worker handles GET/HEAD /r/:code directly
- * with zero app shell, zero cookies, and HTTP 302 Location before SPA fallback.
- */
 export function RedirectResolverPage() {
   const { code = '' } = useParams();
   const [state, setState] = useState<'loading' | 'missing' | 'deleted' | 'unavailable'>('loading');
 
   useEffect(() => {
-    const resolved = localApi.resolveRedirectCode(code);
-    if (resolved.state === 'active') {
-      window.location.replace(resolved.destination);
-      return;
-    }
-    setState(resolved.state);
+    let live=true;
+    supabase.rpc('miyo_resolve',{short_code:code}).then(({data,error})=>{
+      if(!live)return;
+      const row=data?.[0];
+      if(error)setState('unavailable');
+      else if(!row)setState('missing');
+      else if(row.status==='active'&&/^https?:\/\//i.test(row.destination)&&new URL(row.destination).hostname!==location.hostname)window.location.replace(row.destination);
+      else setState(row.status==='deleted'?'deleted':'unavailable');
+    });
+    return ()=>{live=false};
   }, [code]);
 
   if (state === 'loading') {

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Copy, Link2, QrCode } from 'lucide-react';
 import type { QrCodeRecord, ShortLinkRecord } from '@miyo/contracts';
 import { useAuth } from '../../shared/auth';
-import { localApi } from '../../shared/apiClient';
+import { workspaceApi } from '../../shared/apiClient';
 import { copyToClipboard } from '../../shared/clipboard';
 import { AllowancePill } from '../../components/AllowancePill';
 
@@ -15,8 +15,8 @@ export function OverviewPage() {
 
   useEffect(() => {
     try {
-      setRecentLinks(localApi.listLinks({ pageSize: 5 }).items);
-      setRecentQr(localApi.listQrCodes({ pageSize: 5 }).items);
+      setRecentLinks(workspaceApi.listLinks({ pageSize: 5 }).items);
+      setRecentQr(workspaceApi.listQrCodes({ pageSize: 5 }).items);
     } catch {
       // Ignore if signed out
     }

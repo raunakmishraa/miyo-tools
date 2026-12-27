@@ -17,7 +17,7 @@ import {
   type ShortLinkRecord,
 } from '@miyo/contracts';
 import { useAuth } from '../../shared/auth';
-import { ApiClientError, localApi } from '../../shared/apiClient';
+import { ApiClientError, workspaceApi } from '../../shared/apiClient';
 import { copyToClipboard } from '../../shared/clipboard';
 import {
   clearPendingDraft,
@@ -144,7 +144,7 @@ export function UrlShortenerComposer({ returnRoute }: UrlShortenerComposerProps)
 
     setSubmitting(true);
     try {
-      const response = await localApi.createLink({
+      const response = await workspaceApi.createLink({
         destination: dCheck.normalized!,
         title: tCheck.value,
         customAlias: aCheck.value,

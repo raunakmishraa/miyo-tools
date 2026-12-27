@@ -1,18 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  Archive,
-  Check,
-  Copy,
-  Link2,
-  Pause,
-  Play,
-  QrCode,
-  Search,
-  Trash2,
-} from 'lucide-react';
+import { Archive, Check, Copy, Link2, Pause, Play, QrCode, Search, Trash2 } from 'lucide-react';
 import type { ShortLinkRecord } from '@miyo/contracts';
-import { localApi } from '../../shared/apiClient';
+import { workspaceApi } from '../../shared/apiClient';
 import { useAuth } from '../../shared/auth';
 import { copyToClipboard } from '../../shared/clipboard';
 import { Dialog } from '../../components/Dialog';
@@ -32,7 +22,7 @@ export function LinksPage() {
 
   const load = useCallback(() => {
     try {
-      const res = localApi.listLinks({ search, status, sort, page, pageSize: 20 });
+      const res = workspaceApi.listLinks({ search, status, sort, page, pageSize: 20 });
       setItems(res.items);
       setTotal(res.total);
       setHasMore(res.hasMore);
@@ -53,44 +43,57 @@ export function LinksPage() {
     }
   };
 
-  const handleTogglePause = (item: ShortLinkRecord) => {
-    localApi.updateLink(item.id, {
-      status: item.status === 'active' ? 'paused' : 'active',
-      version: item.version,
-    });
-    load();
-    refreshMe();
+  const handleTogglePause = async (item: ShortLinkRecord) => {
+    try {
+      await workspaceApi.updateLink(item.id, {
+        status: item.status === 'active' ? 'paused' : 'active',
+        version: item.version,
+      });
+      load();
+      refreshMe();
+    } catch {
+      window.alert('Unable to save changes. Refresh the workspace and try again.');
+    }
   };
 
-  const handleToggleArchive = (item: ShortLinkRecord) => {
-    localApi.updateLink(item.id, {
-      archived: !item.archivedAt,
-      version: item.version,
-    });
-    load();
-    refreshMe();
+  const handleToggleArchive = async (item: ShortLinkRecord) => {
+    try {
+      await workspaceApi.updateLink(item.id, {
+        archived: !item.archivedAt,
+        version: item.version,
+      });
+      load();
+      refreshMe();
+    } catch {
+      window.alert('Unable to save changes. Refresh the workspace and try again.');
+    }
   };
 
-  const handleConfirmDelete = () => {
-    if (!deleteTarget) return;
-    localApi.deleteLink(deleteTarget.id);
-    setDeleteTarget(null);
-    load();
-    refreshMe();
+  const handleConfirmDelete = async () => {
+    try {
+      if (!deleteTarget) return;
+      await workspaceApi.deleteLink(deleteTarget.id);
+      setDeleteTarget(null);
+      load();
+      refreshMe();
+    } catch {
+      window.alert('Unable to save changes. Refresh the workspace and try again.');
+    }
   };
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-[28px] leading-[36px] font-semibold tracking-[-0.02em]">
-            My links
-          </h1>
+          <h1 className="text-[28px] leading-[36px] font-semibold tracking-[-0.02em]">My links</h1>
           <p className="mt-1 text-[14px] text-[var(--color-text-secondary)]">
             {total} {total === 1 ? 'link' : 'links'} shown. Short codes are permanent.
           </p>
         </div>
-        <Link to="/tools/url-shortener" className="miyo-btn-primary no-underline self-start sm:self-auto">
+        <Link
+          to="/tools/url-shortener"
+          className="miyo-btn-primary no-underline self-start sm:self-auto"
+        >
           <Link2 className="w-4 h-4" aria-hidden="true" />
           Shorten link
         </Link>
@@ -179,7 +182,10 @@ export function LinksPage() {
                       </span>
                     </td>
                     <td className="py-3 px-4 max-w-[260px]">
-                      <span className="block truncate text-[var(--color-text-secondary)]" title={item.destination}>
+                      <span
+                        className="block truncate text-[var(--color-text-secondary)]"
+                        title={item.destination}
+                      >
                         {item.hostname}
                       </span>
                     </td>
@@ -189,8 +195,8 @@ export function LinksPage() {
                           item.archivedAt
                             ? 'border-[var(--color-divider)] text-[var(--color-text-secondary)]'
                             : item.status === 'active'
-                            ? 'bg-[var(--color-success-bg)] border-[var(--color-success-border)] text-[var(--color-action-ink)]'
-                            : 'bg-[var(--color-warning-bg)] border-[var(--color-warning-border)] text-[var(--color-warning)]'
+                              ? 'bg-[var(--color-success-bg)] border-[var(--color-success-border)] text-[var(--color-action-ink)]'
+                              : 'bg-[var(--color-warning-bg)] border-[var(--color-warning-border)] text-[var(--color-warning)]'
                         }`}
                       >
                         {item.archivedAt ? 'Archived' : item.status}
@@ -206,7 +212,11 @@ export function LinksPage() {
                           onClick={() => handleCopy(item)}
                           className="miyo-btn-ghost min-h-[36px] px-2.5 text-[13px]"
                         >
-                          {copiedId === item.id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                          {copiedId === item.id ? (
+                            <Check className="w-4 h-4" />
+                          ) : (
+                            <Copy className="w-4 h-4" />
+                          )}
                           {copiedId === item.id ? 'Copied' : 'Copy'}
                         </button>
                         <button
@@ -225,7 +235,11 @@ export function LinksPage() {
                           aria-label={item.status === 'active' ? 'Pause link' : 'Resume link'}
                           className="miyo-btn-ghost w-10 h-10 p-0"
                         >
-                          {item.status === 'active' ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                          {item.status === 'active' ? (
+                            <Pause className="w-4 h-4" />
+                          ) : (
+                            <Play className="w-4 h-4" />
+                          )}
                         </button>
                         <button
                           type="button"
@@ -279,7 +293,11 @@ export function LinksPage() {
                     onClick={() => handleCopy(item)}
                     className="miyo-btn-secondary min-h-[40px] px-3 text-[13px]"
                   >
-                    {copiedId === item.id ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    {copiedId === item.id ? (
+                      <Check className="w-4 h-4" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
                     {copiedId === item.id ? 'Copied' : 'Copy'}
                   </button>
                   <Link
@@ -344,7 +362,11 @@ export function LinksPage() {
             </div>
           )}
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setDeleteTarget(null)} className="miyo-btn-secondary">
+            <button
+              type="button"
+              onClick={() => setDeleteTarget(null)}
+              className="miyo-btn-secondary"
+            >
               Cancel
             </button>
             <button type="button" onClick={handleConfirmDelete} className="miyo-btn-danger">

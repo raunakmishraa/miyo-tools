@@ -83,7 +83,7 @@ export async function handleRedirect(
     return neutralPage(404, 'Link not found', 'This short link does not exist.', '');
   }
 
-  if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
     return neutralPage(
       503,
       'Service temporarily unavailable',
@@ -93,16 +93,13 @@ export async function handleRedirect(
   }
 
   try {
-    const endpoint = new URL('/rest/v1/links', env.SUPABASE_URL);
-    endpoint.searchParams.set('select', 'status,destination');
-    endpoint.searchParams.set('code', `eq.${code}`);
-    endpoint.searchParams.set('limit', '1');
+    const endpoint = new URL('/rest/v1/rpc/miyo_resolve', env.SUPABASE_URL);
+    endpoint.searchParams.set('short_code',code);
 
     const res = await fetch(endpoint.toString(), {
       method: 'GET',
       headers: {
-        apikey: env.SUPABASE_SECRET_KEY,
-        Authorization: `Bearer ${env.SUPABASE_SECRET_KEY}`,
+        apikey: env.SUPABASE_PUBLISHABLE_KEY,
         Accept: 'application/json',
       },
     });

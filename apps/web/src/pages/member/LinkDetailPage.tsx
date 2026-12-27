@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Check, Copy, Pause, Play, QrCode, Trash2 } from 'lucide-react';
 import type { ShortLinkRecord } from '@miyo/contracts';
-import { ApiClientError, localApi } from '../../shared/apiClient';
+import { ApiClientError, workspaceApi } from '../../shared/apiClient';
 import { useAuth } from '../../shared/auth';
 import { copyToClipboard } from '../../shared/clipboard';
 import { Dialog } from '../../components/Dialog';
@@ -21,7 +21,7 @@ export function LinkDetailPage() {
 
   useEffect(() => {
     try {
-      const rec = localApi.getLink(id);
+      const rec = workspaceApi.getLink(id);
       setLink(rec);
       setTitle(rec.title);
       setDestination(rec.destination);
@@ -42,18 +42,20 @@ export function LinkDetailPage() {
     );
   }
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSavedMsg('');
     try {
-      const updated = localApi.updateLink(link.id, {
+      const updated = await workspaceApi.updateLink(link.id, {
         title,
         destination,
         version: link.version,
       });
       setLink(updated);
-      setSavedMsg('Changes saved. All dynamic QR codes pointing here now open the updated address.');
+      setSavedMsg(
+        'Changes saved. All dynamic QR codes pointing here now open the updated address.',
+      );
       refreshMe();
     } catch (err) {
       if (err instanceof ApiClientError) setError(err.payload.message);
@@ -61,19 +63,27 @@ export function LinkDetailPage() {
     }
   };
 
-  const handleTogglePause = () => {
-    const updated = localApi.updateLink(link.id, {
-      status: link.status === 'active' ? 'paused' : 'active',
-      version: link.version,
-    });
-    setLink(updated);
-    refreshMe();
+  const handleTogglePause = async () => {
+    try {
+      const updated = await workspaceApi.updateLink(link.id, {
+        status: link.status === 'active' ? 'paused' : 'active',
+        version: link.version,
+      });
+      setLink(updated);
+      refreshMe();
+    } catch {
+      window.alert('Unable to save changes. Refresh the workspace and try again.');
+    }
   };
 
-  const handleDelete = () => {
-    localApi.deleteLink(link.id);
-    refreshMe();
-    navigate('/app/links');
+  const handleDelete = async () => {
+    try {
+      await workspaceApi.deleteLink(link.id);
+      refreshMe();
+      navigate('/app/links');
+    } catch {
+      window.alert('Unable to save changes. Refresh the workspace and try again.');
+    }
   };
 
   const handleCopy = async () => {
@@ -103,7 +113,10 @@ export function LinkDetailPage() {
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             {copied ? 'Copied' : 'Copy'}
           </button>
-          <Link to={`/tools/qr-generator?linkId=${link.id}`} className="miyo-btn-secondary no-underline">
+          <Link
+            to={`/tools/qr-generator?linkId=${link.id}`}
+            className="miyo-btn-secondary no-underline"
+          >
             <QrCode className="w-4 h-4" />
             QR code
           </Link>
@@ -158,7 +171,11 @@ export function LinkDetailPage() {
           </button>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={handleTogglePause} className="miyo-btn-secondary">
-              {link.status === 'active' ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              {link.status === 'active' ? (
+                <Pause className="w-4 h-4" />
+              ) : (
+                <Play className="w-4 h-4" />
+              )}
               {link.status === 'active' ? 'Pause link' : 'Resume link'}
             </button>
             <button
@@ -186,7 +203,11 @@ export function LinkDetailPage() {
               : `No dynamic QR codes point to /r/${link.code}.`}
           </p>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setConfirmDelete(false)} className="miyo-btn-secondary">
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className="miyo-btn-secondary"
+            >
               Cancel
             </button>
             <button type="button" onClick={handleDelete} className="miyo-btn-danger">

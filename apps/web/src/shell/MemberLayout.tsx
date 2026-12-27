@@ -198,11 +198,6 @@ export function MemberLayout() {
                       <p className="text-[12px] text-[var(--color-text-secondary)] truncate">
                         {user?.email}
                       </p>
-                      {user?.authMode === 'local-preview' && (
-                        <p className="mt-1 text-[11px] font-medium text-[var(--color-action-ink)]">
-                          Local preview workspace
-                        </p>
-                      )}
                     </div>
                     <button
                       role="menuitem"
@@ -232,7 +227,6 @@ export function MemberLayout() {
                       onClick={() => {
                         setProfileOpen(false);
                         signOut();
-                        navigate('/');
                       }}
                       className="w-full flex items-center px-3 min-h-[44px] rounded-[10px] text-[14px] text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] cursor-pointer"
                     >
