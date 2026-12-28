@@ -19,3 +19,15 @@ The defaults in contracts/project.ts point to project szoslqaofwqhouulpmzo using
 - Member reads and mutations use miyo_workspace with auth.uid() and workspace ownership. Public redirects use miyo_lookup. The Netlify Edge Function handles /{code}, legacy /r/{code} and /api/v1/health. Workspace data is loaded as a snapshot on login and writes. Paginate on the server before large-volume use.
 - Free usage depends on the IP headers passed through the Supabase gateway. Verify network grouping in production. If no IP header reaches PostgreSQL the counter falls back to the user. Do not treat it as a verified anti-abuse boundary.
 - Review public.abuse_reports and private.audit_logs regularly. A deletion request suspends the profile and disables public resolution. Operators must complete erasure manually, respecting link reservations and foreign keys before removing an Auth identity.
+
+## Google sign-in returns to localhost
+
+For the current Netlify deployment, open [Supabase Auth URL Configuration](https://supabase.com/dashboard/project/szoslqaofwqhouulpmzo/auth/url-configuration).
+
+- Set Site URL to `https://miyo-tools.netlify.app`.
+- Add `https://miyo-tools.netlify.app/auth/callback` to Redirect URLs. Keep `http://localhost:5173/auth/callback` for development.
+- Save both settings. Start a new login from the deployed origin. Google Cloud should still point to the Supabase callback in step 3.
+
+The app sends its current origin plus `/auth/callback`. If Supabase rejects that URL, it can fall back to Site URL. These hosted Auth settings are separate from SQL migrations and GitHub deployments.
+
+For public access, check Netlify's production visitor access settings. In a private browser window, the homepage and callback should serve the app without requiring a Netlify account. A 401 with a Netlify login page means access protection runs before the app.
