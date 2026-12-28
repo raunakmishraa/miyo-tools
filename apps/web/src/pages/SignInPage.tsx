@@ -1,4 +1,4 @@
-import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { validateReturnRoute } from '@miyo/contracts';
 import { Credentials } from '../components/SignInModal';
 import { useAuth } from '../shared/auth';
@@ -16,9 +16,9 @@ export function SignInPage() {
   );
   if (isAuthenticated) return <Navigate replace to={target} />;
   return (
-    <main className="min-h-svh grid place-items-center p-5">
+    <div className="min-h-[65svh] grid place-items-center p-5">
       <section className="miyo-surface rounded-[20px] p-7 max-w-[440px] w-full space-y-5">
-        <Link to="/">← Miyo Tools</Link>
+
         <h1 className="text-2xl font-semibold">Sign in</h1>
         {callback && (
           <p role="status">
@@ -28,6 +28,6 @@ export function SignInPage() {
         )}
         <Credentials returnRoute={target} />
       </section>
-    </main>
+    </div>
   );
 }

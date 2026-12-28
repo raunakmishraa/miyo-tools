@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, KeyRound } from 'lucide-react';
 import { formatLocalResetTime, getNextUtcMidnightIso } from '@miyo/contracts';
 import { PricingSection } from '../components/PricingSection';
@@ -11,6 +12,14 @@ export function PlansPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const location = useLocation();
+  useEffect(() => {
+    const activate = location.hash === '#activate';
+    if (activate) document.getElementById('plan-code')?.focus({ preventScroll: true });
+    if (activate) document.getElementById('activate')?.scrollIntoView({ behavior: 'instant' });
+    else window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [location]);
 
   const resetIso = entitlement?.resetsAtUtc ?? getNextUtcMidnightIso();
 
@@ -61,7 +70,7 @@ export function PlansPage() {
 
       <PricingSection />
 
-      <section id="activate" className="px-4 sm:px-6 lg:px-10 pt-4 pb-8">
+      <section id="activate" className="scroll-mt-20 px-4 sm:px-6 lg:px-10 pt-4 pb-8">
         <div className="max-w-[560px] mx-auto miyo-surface rounded-[20px] p-6">
           <div className="flex items-center gap-2.5 mb-4">
             <KeyRound

@@ -33,13 +33,19 @@ export function App() {
         <Routes>
           <Route path="/:code" element={<RedirectResolverPage />} />
           <Route path="/r/:code" element={<RedirectResolverPage />} />
-          <Route element={<AuthProvider><Outlet /></AuthProvider>}>
-            {/* Auth routes */}
-            <Route path="/sign-in" element={<SignInPage />} />
-            <Route path="/auth/callback" element={<SignInPage />} />
-
+          <Route
+            element={
+              <AuthProvider>
+                <Outlet />
+              </AuthProvider>
+            }
+          >
             {/* Public site */}
             <Route element={<PublicLayout />}>
+              {/* Auth routes */}
+              <Route path="/sign-in" element={<SignInPage />} />
+              <Route path="/auth/callback" element={<SignInPage />} />
+
               <Route path="/" element={<HomePage />} />
               <Route path="/tools/url-shortener" element={<ToolPage toolId="url-shortener" />} />
               <Route path="/tools/qr-generator" element={<ToolPage toolId="qr-generator" />} />
@@ -47,7 +53,7 @@ export function App() {
               <Route path="/report" element={<ReportPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/terms" element={<TermsPage />} />
-              <Route path="/help/how-to-use" element={<HowToPage/>}/>
+              <Route path="/help/how-to-use" element={<HowToPage />} />
               <Route path="/help" element={<HelpPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
@@ -57,7 +63,7 @@ export function App() {
               <Route index element={<OverviewPage />} />
               <Route path="admin" element={<AdminPage />} />
               <Route path="teams" element={<TeamsPage />} />
-              <Route path="analytics" element={<AnalyticsPage/>}/>
+              <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="links" element={<LinksPage />} />
               <Route path="links/:id" element={<LinkDetailPage />} />
               <Route path="qr" element={<QrCodesPage />} />
