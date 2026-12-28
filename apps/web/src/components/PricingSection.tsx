@@ -116,7 +116,7 @@ export function PricingSection() {
                       p.monthly.toLocaleString('en-US') + ' creations / month',
                       'Custom aliases',
                       free ? 'Basic analytics' : 'Extended analytics',
-                      free ? 'Standard static QR only' : 'Custom QR studio · static & dynamic',
+                      free ? 'Static QR · custom foreground' : 'Static & dynamic QR · custom colors',
                       'Invite up to ' + p.seats + ' team members',
                     ]}
                   />

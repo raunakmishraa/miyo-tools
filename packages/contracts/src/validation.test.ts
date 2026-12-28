@@ -1,3 +1,4 @@
+import { readableQr } from './qr.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
@@ -5,6 +6,7 @@ import {
   generateBase62Code,
   validateCustomAlias,
   validateDestinationUrl,
+  validateQrDestination,
   validateReturnRoute,
 } from './validation.ts';
 
@@ -64,4 +66,24 @@ test('short URLs preserve case, avoid app routes and block redirect loops', () =
     assert.equal(rootAlias(path), null);
   }
   assert.equal(validateDestinationUrl('https://example.org/Sale-123', ['example.org']).ok, false);
+});
+
+test('contact actions are confined to static QR destinations', () => {
+  for (const text of ['tel:+97712345678', 'mailto:me@example.org', 'sms:12345']) {
+    assert.equal(validateQrDestination(text).normalized, text);
+    assert.equal(validateDestinationUrl(text).ok, false);
+  }
+  assert.equal(validateQrDestination('tel:+1 (555) 123-4567').normalized, 'tel:+15551234567');
+  for (const text of ['mailto:', 'tel:', 'sms:abc', 'javascript:alert(1)', 'https://wa.me/', 'https://www.facebook.com/']) {
+    assert.equal(validateQrDestination(text).ok, false);
+  }
+  assert.equal(validateQrDestination('https://wa.me/97712345678').ok, true);
+});
+
+test('QR colors require valid hex and dark modules against a light background', () => {
+  assert.ok(readableQr('#000000', '#FFFFFF'));
+  assert.ok(readableQr('#123456', '#FFFACC'));
+  assert.ok(!readableQr('#FFFFFF', '#000000'));
+  assert.ok(!readableQr('#EEEEEE', '#FFFFFF'));
+  assert.ok(!readableQr('invalid', '#FFFFFF'));
 });

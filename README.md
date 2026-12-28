@@ -8,7 +8,7 @@ Release 1 ships exactly two tools:
 
 ## Structure
 
-- `packages/contracts/` — Shared TypeScript types, strict URL/alias validation, Base62 code generator, reserved words, plan definitions, and tested QR presets.
+- `packages/contracts/` — Shared TypeScript types, strict URL/alias validation, Base62 code generator, reserved words, plan definitions, and QR contrast checks.
 - `apps/web/` — React 19 + TypeScript + Vite + Tailwind CSS v4 frontend with self-hosted Inter Variable, theme-aware attached Miyo logo variants, local QR encoder (`qrcode` 1.5.4) + independent byte decoder (`jsqr` 1.4.0).
 - `apps/worker/` — Cloudflare Worker handling `/{code}` and legacy `/r/{code}` fast public redirects, health checks, security headers, and static asset fallback.
 - `supabase/` — PostgreSQL migrations, RLS policies, atomic RPCs, plan seed, and SQL test checklist.
@@ -28,7 +28,7 @@ Sign in with email and password or Google. New users can create an account and c
 
 ## Analytics
 
-Apply migrations through 0008 before deploying the web app and Worker together. The Worker performs one indexed lookup per request, then hands off counting to waitUntil. HEAD and explicit prefetch requests skip counting. No destination cache can outlive a pause or deletion. Static hosting uses a best-effort keepalive request for counting. Run supabase/tests/redirects_and_admin.sql in the SQL editor to verify access and reuse with rollback-only fixtures.
+Apply migrations through 0009 before deploying the web app and Worker together. The Worker performs one indexed lookup per request, then hands off counting to waitUntil. HEAD and explicit prefetch requests skip counting. No destination cache can outlive a pause or deletion. Static hosting uses a best-effort keepalive request for counting. Run supabase/tests/redirects_and_admin.sql in the SQL editor to verify access and reuse with rollback-only fixtures.
 
 Deleting a link frees the alias immediately, including when an administrator sets its status to deleted in Supabase. Old plain URLs can open the next owner's destination. QR markers tied to a retained recipe for a different link are rejected.
 
@@ -40,7 +40,7 @@ Open /app/analytics to filter by alias. Totals cover retained links from the sta
 
 Use `npm run issue-code -- --plan go --months 3 --issuer ops` to generate a code and its SQL. Run the SQL in the Supabase editor before privately sharing the code. Go and Pro support 1, 3, 6 and 12 calendar months. Redeem on /plans or in Settings. This is manual activation without checkout or auto-renewal. Business and Enterprise are previews.
 
-Free allows 25 daily per IP and 250 per calendar month. Go allows 50 daily and 500 monthly. Pro allows 100 daily and 1,000 monthly. Days and months follow UTC. One saved link or QR uses one unit. Creating both costs two. Free allows custom aliases, standard static QR and per-link totals. Go and Pro add weekly growth, color presets and dynamic QR. Existing QR records remain downloadable.
+Free allows 25 daily per IP and 250 per calendar month. Go allows 50 daily and 500 monthly. Pro allows 100 daily and 1,000 monthly. Days and months follow UTC. One saved link or QR uses one unit. Creating both costs two. Free allows custom aliases, static QR with a custom foreground on white and per-link totals. Go and Pro add weekly growth, custom backgrounds and dynamic QR. Existing QR records remain downloadable.
 
 At /app/teams, each owner can create one team with 2, 4 or 7 additional people respectively. Pending invitations reserve seats for seven days. Share the Teams route with the recipient, who signs in with the matching verified address to accept. No outbound mail is required. Members keep separate data and inherit the owner's plan. Owner and members draw from the same monthly pool and paid daily pool. Free daily IP limits still apply across accounts. Leaving does not refund usage. After expiry, the earliest accepted members retain seats up to the new limit. Remaining members use Free until seats become available. Members must leave before redeeming their own plan.
 

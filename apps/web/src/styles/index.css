@@ -123,6 +123,8 @@
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
+.miyo-input.miyo-search { padding-left: 2.75rem; }
+
 .miyo-input::placeholder {
   color: var(--color-text-secondary);
   opacity: 0.78;

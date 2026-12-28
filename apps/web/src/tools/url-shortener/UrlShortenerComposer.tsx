@@ -1,3 +1,4 @@
+import {DestinationType} from '../../components/DestinationType';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -286,6 +287,12 @@ export function UrlShortenerComposer({ returnRoute, compact }: UrlShortenerCompo
       ) : (
         <form onSubmit={handleSubmit} noValidate className="space-y-5">
           <div>
+            <DestinationType inputId="short-destination" value={destination} onSelect={prefix=>{
+              setDestination(prefix);
+              setFieldErrors({});
+              setGeneralError('');
+              setIdempotencyKey(crypto.randomUUID());
+            }}/>
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <label htmlFor="short-destination" className="text-[14px] font-medium">
                 Destination URL

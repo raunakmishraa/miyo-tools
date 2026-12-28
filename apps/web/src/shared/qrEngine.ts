@@ -16,11 +16,11 @@ export interface VerifiedQrOutput {
   error?: string;
 }
 
-export function buildQrRecipe(presetId: string, hex: string): QrRecipe {
+export function buildQrRecipe(foregroundColor: string, backgroundColor: string): QrRecipe {
   return {
-    foregroundColor: hex,
-    foregroundPresetId: presetId,
-    backgroundColor: '#FFFFFF',
+    foregroundColor,
+    foregroundPresetId: 'custom',
+    backgroundColor,
     marginModules: 4,
     errorCorrectionLevel: 'M',
     libraryName: 'qrcode',
@@ -29,12 +29,12 @@ export function buildQrRecipe(presetId: string, hex: string): QrRecipe {
 }
 
 /**
- * Renders the QR matrix to an integer-scaled canvas PNG with a strict 4-module white quiet zone.
+ * Renders the QR matrix to an integer-scaled canvas PNG with a strict 4-module quiet zone.
  */
 function renderMatrixToCanvas(
   matrix: ReturnType<typeof QRCode.create>,
   minPixels: number,
-  fgHex: string
+  fgHex: string, bgHex: string
 ): HTMLCanvasElement {
   const modules = matrix.modules.size;
   const quiet = 4;
@@ -49,7 +49,7 @@ function renderMatrixToCanvas(
   if (!ctx) throw new Error('Canvas 2D context unavailable.');
 
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = bgHex;
   ctx.fillRect(0, 0, size, size);
 
   ctx.fillStyle = fgHex;
@@ -69,7 +69,7 @@ function renderMatrixToCanvas(
  */
 function renderMatrixToSvg(
   matrix: ReturnType<typeof QRCode.create>,
-  fgHex: string
+  fgHex: string, bgHex: string
 ): string {
   const modules = matrix.modules.size;
   const quiet = 4;
@@ -87,7 +87,7 @@ function renderMatrixToSvg(
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="512" height="512" shape-rendering="crispEdges" role="img" aria-label="QR code">`,
-    `<rect width="${total}" height="${total}" fill="#FFFFFF"/>`,
+    `<rect width="${total}" height="${total}" fill="${bgHex}"/>`,
     `<path d="${paths.join('')}" fill="${fgHex}"/>`,
     `</svg>`,
   ].join('');
@@ -101,6 +101,9 @@ export async function generateAndVerifyQr(
   payload: string,
   recipe: QrRecipe
 ): Promise<VerifiedQrOutput> {
+  if (![recipe.foregroundColor,recipe.backgroundColor].every(color=>/^#[0-9a-f]{6}$/i.test(color))) {
+    return {verified:false,decodedText:null,moduleCount:0,svgString:'',previewDataUrl:'',error:'Invalid QR color.'};
+  }
   const byteLength = new TextEncoder().encode(payload).byteLength;
   if (byteLength > QR_MAX_PAYLOAD_BYTES) {
     return {
@@ -129,7 +132,7 @@ export async function generateAndVerifyQr(
     };
   }
 
-  const canvas = renderMatrixToCanvas(matrix, 512, recipe.foregroundColor);
+  const canvas = renderMatrixToCanvas(matrix, 512, recipe.foregroundColor, recipe.backgroundColor);
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     return {
@@ -153,7 +156,7 @@ export async function generateAndVerifyQr(
     decoded.data === payload &&
     bytesEqual(enc.encode(decoded.data), enc.encode(payload));
 
-  const svgString = renderMatrixToSvg(matrix, recipe.foregroundColor);
+  const svgString = renderMatrixToSvg(matrix, recipe.foregroundColor, recipe.backgroundColor);
   const previewDataUrl = canvas.toDataURL('image/png');
 
   if (!matches) {
@@ -186,7 +189,7 @@ export function downloadVerifiedPng(
   const matrix = QRCode.create(payload, {
     errorCorrectionLevel: recipe.errorCorrectionLevel,
   });
-  const canvas = renderMatrixToCanvas(matrix, size, recipe.foregroundColor);
+  const canvas = renderMatrixToCanvas(matrix, size, recipe.foregroundColor, recipe.backgroundColor);
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
   const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);

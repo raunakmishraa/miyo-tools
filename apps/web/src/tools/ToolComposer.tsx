@@ -47,7 +47,7 @@ export function ToolComposer({ activeTool, syncRoute = true }: ToolComposerProps
       <div
         role="tablist"
         aria-label="Choose a Miyo tool"
-        className="flex items-center gap-6 border-b border-[var(--color-divider)] mb-6"
+        className="flex items-center gap-2 sm:gap-6 border-b border-[var(--color-divider)] mb-6"
       >
         {tools.map((tool, idx) => {
           const isActive = tool.id === activeTool;
@@ -63,7 +63,7 @@ export function ToolComposer({ activeTool, syncRoute = true }: ToolComposerProps
               tabIndex={isActive ? 0 : -1}
               onClick={() => selectTool(tool.id)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
-              className={`inline-flex items-center gap-2 min-h-[48px] px-1 -mb-px text-[15px] font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
+              className={`inline-flex flex-col sm:flex-row justify-center items-center gap-1 sm:gap-2 min-h-[48px] px-1 -mb-px text-[13px] sm:text-[15px] font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap ${
                 isActive
                   ? 'border-[var(--color-action-ink)] text-[var(--color-action-ink)]'
                   : 'border-transparent text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]'

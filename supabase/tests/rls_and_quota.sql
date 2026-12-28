@@ -5,7 +5,7 @@ declare
   invite uuid; result jsonb; day date:=(now() at time zone 'utc')::date;
   payload jsonb:=jsonb_build_object('key',a,'hash','fixture','link',jsonb_build_object(
     'id',a,'code',a,'destination','https://example.org','title','test','hostname','example.org'));
-  qr jsonb:=jsonb_build_object('id',b,'mode','dynamic','linkedLinkId',a,'title','test','hostname','example.org','recipe','{}'::jsonb);
+  qr jsonb:=jsonb_build_object('id',b,'mode','dynamic','linkedLinkId',a,'title','test','hostname','example.org','recipe','{"foregroundColor":"#112233","backgroundColor":"#FAFAEE","errorCorrectionLevel":"M","marginModules":4}'::jsonb);
 begin
   insert into auth.users(id,email,email_confirmed_at,is_anonymous)
     select x,x||'@example.invalid',now(),false from unnest(array[a,b,c]) x;

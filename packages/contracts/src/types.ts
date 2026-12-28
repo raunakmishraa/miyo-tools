@@ -110,7 +110,7 @@ export type QrExportSize = 512 | 1024 | 2048;
 export interface QrRecipe {
   foregroundColor: string;
   foregroundPresetId: string;
-  backgroundColor: '#FFFFFF';
+  backgroundColor: string;
   marginModules: 4;
   errorCorrectionLevel: 'M';
   libraryName: 'qrcode';
@@ -168,7 +168,8 @@ export interface PendingDraft {
         selectedLinkId: string;
         title: string;
         customAlias: string;
-        foregroundPresetId: string;
+        foregroundColor: string;
+        backgroundColor: string;
       };
 }
 

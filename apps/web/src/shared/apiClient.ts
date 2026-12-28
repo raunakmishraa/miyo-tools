@@ -1,7 +1,7 @@
 import {
   RESERVED_CODES,
   generateBase62Code,
-  getQrPreset,
+  validateQrDestination, readableQr,
   validateCustomAlias,
   validateDestinationUrl,
   validateTitle,
@@ -72,7 +72,7 @@ async function sync(
   if (error) {
     if (error.code === '23505') throwErr(409, 'ALIAS_TAKEN', 'This alias is already in use.');
     if (error.message === 'MONTHLY_QUOTA') throwErr(429, 'QUOTA_EXCEEDED', 'Monthly limit reached. It resets on the first day of the month UTC.');
-    if (error.message === 'UPGRADE_QR') throwErr(403, 'VALIDATION_ERROR', 'Custom or dynamic QR codes require Go or Pro.');
+    if (error.message === 'UPGRADE_QR') throwErr(403, 'VALIDATION_ERROR', 'Custom backgrounds and dynamic QR codes require Go or Pro.');
     if (error.message === 'TEAM_MEMBER') throwErr(409, 'ACTIVE_TERM_EXISTS', 'Your team owner manages this plan. Leave the team to activate a personal code.');
     if (error.message === 'QUOTA') throwErr(429, 'QUOTA_EXCEEDED', 'Daily limit reached.');
     if (error.message === 'INVALID_CODE')
@@ -505,7 +505,8 @@ export const workspaceApi = {
     selectedLinkId?: string;
     title: string;
     customAlias?: string;
-    foregroundPresetId: string;
+    foregroundColor: string;
+    backgroundColor: string;
     idempotencyKey: string;
   }): Promise<{
     qr: QrCodeRecord;
@@ -520,8 +521,9 @@ export const workspaceApi = {
     const fieldErrors: Record<string, string> = {};
     if (!titleCheck.ok) fieldErrors.title = titleCheck.error ?? 'Invalid title.';
 
-    const preset = getQrPreset(input.foregroundPresetId);
-    const recipe = buildQrRecipe(preset.id, preset.hex);
+    if (!readableQr(input.foregroundColor,input.backgroundColor))
+      throwErr(422,'VALIDATION_ERROR','Choose a darker foreground or lighter background.');
+    const recipe = buildQrRecipe(input.foregroundColor,input.backgroundColor);
 
     const payloadHash = await sha256Hex(
       JSON.stringify({
@@ -531,7 +533,7 @@ export const workspaceApi = {
         l: input.selectedLinkId ?? '',
         ti: titleCheck.value,
         a: input.customAlias ?? '',
-        p: preset.id,
+        recipe,
       }),
     );
     const existing = db.idempotency[input.idempotencyKey];
@@ -553,7 +555,7 @@ export const workspaceApi = {
     let charge = 1;
 
     if (input.mode === 'static') {
-      const urlCheck = validateDestinationUrl(input.destination ?? '', managedHosts());
+      const urlCheck = validateQrDestination(input.destination ?? '', managedHosts());
       if (!urlCheck.ok) fieldErrors.destination = urlCheck.error ?? 'Invalid URL.';
       if (Object.keys(fieldErrors).length > 0) {
         throwErr(422, 'VALIDATION_ERROR', 'Fix the highlighted fields.', fieldErrors);

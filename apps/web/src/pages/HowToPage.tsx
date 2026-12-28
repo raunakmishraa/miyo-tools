@@ -15,7 +15,7 @@ const steps = [
   ],
   [
     'Choose a QR code',
-    'Use Static for a fixed website. On Go or Pro, choose Dynamic and select an existing short link to track visits or change the destination after printing. Download the PNG or SVG and test it with your phone.',
+    'Choose a destination type and complete the prefilled address. Use Static for websites, telephone numbers, SMS or email. Choose a foreground color on any plan. Go and Pro also support custom backgrounds. On Go or Pro, choose Dynamic and select an existing short link to track visits or change the destination after printing. Download the PNG or SVG and test it with your phone.',
     'Create a QR code',
     '/tools/qr-generator',
   ],

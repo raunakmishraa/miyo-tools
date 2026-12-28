@@ -130,6 +130,12 @@ export function validateDestinationUrl(
   if (trimmed.includes('\\')) {
     return { ok: false, error: 'URL cannot contain backslashes.' };
   }
+  if (destinationTypes.some(([,prefix])=>prefix && prefix===trimmed)) {
+    return {ok:false,error:'Complete the address after the prefix.'};
+  }
+  if (trimmed.startsWith('https://wa.me/') && !/^https:\/\/wa\.me\/\d{3,15}(?:\?.*)?$/.test(trimmed)) {
+    return {ok:false,error:'Enter the WhatsApp number with country code, using digits only.'};
+  }
   if (looksLikeBareDomain(trimmed)) {
     return {
       ok: false,
@@ -304,4 +310,36 @@ export function formatLocalResetTime(isoUtc: string): string {
   } catch {
     return '00:00 UTC';
   }
+}
+
+export const destinationTypes = [
+  ['Website', ''],
+  ['Facebook', 'https://www.facebook.com/'],
+  ['Instagram', 'https://www.instagram.com/'],
+  ['WhatsApp', 'https://wa.me/'],
+  ['YouTube', 'https://www.youtube.com/@'],
+  ['TikTok', 'https://www.tiktok.com/@'],
+  ['LinkedIn', 'https://www.linkedin.com/in/'],
+  ['Telegram', 'https://t.me/'],
+  ['X', 'https://x.com/'],
+  ['Telephone', 'tel:'],
+  ['Email', 'mailto:'],
+  ['SMS', 'sms:'],
+] as const;
+
+export function validateQrDestination(raw: string, hosts: readonly string[] = []): UrlValidationResult {
+  const text = raw.trim();
+  if (/^(tel|sms):/.test(text)) {
+    const normalized = text.replace(/[ ()-]/g, '');
+    return /^(tel|sms):\+?\d{3,15}$/.test(normalized)
+      ? {ok:true,normalized,hostname:text.startsWith('tel:')?'Telephone':'SMS'}
+      : {ok:false,error:'Enter a phone number with 3 to 15 digits and an optional leading +.'};
+  }
+  if (text.startsWith('mailto:')) {
+    return /^mailto:[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}$/.test(text) && text.length<=261
+      ? {ok:true,normalized:text,hostname:'Email'}
+      : {ok:false,error:'Enter an email address after mailto:.'};
+  }
+  if (new TextEncoder().encode(text).length>1800) return {ok:false,error:'Use a shorter address for a static QR code.'};
+  return validateDestinationUrl(text,hosts);
 }

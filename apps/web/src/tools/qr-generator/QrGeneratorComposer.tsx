@@ -1,3 +1,4 @@
+import { DestinationType } from '../../components/DestinationType';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -11,11 +12,10 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
-  DEFAULT_QR_PRESET_ID,
+  readableQr,
   QR_EXPORT_SIZES,
-  QR_FOREGROUND_PRESETS,
+  validateQrDestination,
   QR_SAMPLE_PAYLOAD,
-  getQrPreset,
   validateCustomAlias,
   validateDestinationUrl,
   validateTitle,
@@ -27,11 +27,7 @@ import {
 import { useAuth } from '../../shared/auth';
 import { ApiClientError, workspaceApi } from '../../shared/apiClient';
 import { copyToClipboard } from '../../shared/clipboard';
-import {
-  clearPendingDraft,
-  readPendingDraft,
-  savePendingDraft,
-} from '../../shared/draftStorage';
+import { clearPendingDraft, readPendingDraft, savePendingDraft } from '../../shared/draftStorage';
 import {
   buildQrRecipe,
   downloadVerifiedPng,
@@ -54,7 +50,9 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
   const [selectedLinkId, setSelectedLinkId] = useState('');
   const [title, setTitle] = useState('');
   const [customAlias, setCustomAlias] = useState('');
-  const [presetId, setPresetId] = useState(DEFAULT_QR_PRESET_ID);
+  const [foregroundColor, setForeground] = useState('#000000');
+  const [backgroundColor, setBackground] = useState('#FFFFFF');
+  const readable = readableQr(foregroundColor, backgroundColor);
   const [exportSize, setExportSize] = useState<QrExportSize>(1024);
 
   const [ownedLinks, setOwnedLinks] = useState<ShortLinkRecord[]>([]);
@@ -72,7 +70,6 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
 
   const submitBtnRef = useRef<HTMLButtonElement>(null);
   const basic = !entitlement?.extended;
-  const preset = getQrPreset(presetId);
 
   const managedHosts = useMemo(() => {
     const list = ['miyo-tools.workers.dev'];
@@ -111,12 +108,13 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
   useEffect(() => {
     const draft = readPendingDraft('qr-generator');
     if (!searchParams.has('linkId') && draft && 'mode' in draft.fields) {
-      setMode(basic?'static':draft.fields.mode);
+      setMode(basic ? 'static' : draft.fields.mode);
       setDestination(draft.fields.destination);
       setSelectedLinkId(draft.fields.selectedLinkId);
       setTitle(draft.fields.title);
       setCustomAlias(draft.fields.customAlias);
-      setPresetId(basic ? DEFAULT_QR_PRESET_ID : draft.fields.foregroundPresetId || DEFAULT_QR_PRESET_ID);
+      setForeground(draft.fields.foregroundColor || '#000000');
+      setBackground(basic ? '#FFFFFF' : draft.fields.backgroundColor || '#FFFFFF');
       setIdempotencyKey(draft.requestId);
       setRestoredNotice(true);
       if (isAuthenticated) {
@@ -128,7 +126,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
   // Fixed demonstration "Sample preview" until authorization and creation succeed (§3.3)
   useEffect(() => {
     let cancelled = false;
-    const recipe = buildQrRecipe(preset.id, preset.hex);
+    const recipe = buildQrRecipe(foregroundColor, backgroundColor);
     generateAndVerifyQr(QR_SAMPLE_PAYLOAD, recipe).then((out) => {
       if (!cancelled) {
         setSamplePreviewUrl(out.previewDataUrl);
@@ -137,19 +135,18 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
     return () => {
       cancelled = true;
     };
-  }, [preset.id, preset.hex]);
+  }, [foregroundColor, backgroundColor]);
 
-  const remaining =
-    entitlement?.remainingShared ?? null;
+  const remaining = entitlement?.remainingShared ?? null;
   const insufficientForDynamicNew =
-    isAuthenticated &&
-    mode === 'dynamic_new' &&
-    remaining !== null &&
-    remaining === 1;
+    isAuthenticated && mode === 'dynamic_new' && remaining !== null && remaining === 1;
 
-  useEffect(()=>{
-    if(basic){setMode('static');setPresetId(DEFAULT_QR_PRESET_ID);}
-  },[basic]);
+  useEffect(() => {
+    if (basic) {
+      setMode('static');
+      setBackground('#FFFFFF');
+    }
+  }, [basic]);
   const selectedLink = ownedLinks.find((l) => l.id === selectedLinkId) ?? null;
 
   const encodedHostHint = useMemo(() => {
@@ -157,12 +154,16 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
       return selectedLink ? new URL(selectedLink.shortUrl).hostname : null;
     }
     if (!destination.trim()) return null;
-    const check = validateDestinationUrl(destination, managedHosts);
+    const check = (mode === 'static' ? validateQrDestination : validateDestinationUrl)(
+      destination,
+      managedHosts,
+    );
     return check.ok ? check.hostname : null;
   }, [mode, selectedLink, destination, managedHosts]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!readable) return;
     setGeneralError('');
     setLiveMessage('');
 
@@ -172,7 +173,10 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
 
     let normalizedDest = destination.trim();
     if (mode === 'static' || mode === 'dynamic_new') {
-      const dCheck = validateDestinationUrl(destination, managedHosts);
+      const dCheck = (mode === 'static' ? validateQrDestination : validateDestinationUrl)(
+        destination,
+        managedHosts,
+      );
       if (!dCheck.ok) nextErrors.destination = dCheck.error ?? 'Enter a valid URL.';
       else normalizedDest = dCheck.normalized!;
     }
@@ -201,7 +205,8 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
           selectedLinkId,
           title: tCheck.value,
           customAlias: customAlias.trim(),
-          foregroundPresetId: presetId,
+          foregroundColor,
+          backgroundColor,
         },
       });
       promptSignIn(returnRoute);
@@ -216,7 +221,8 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
         selectedLinkId: mode === 'dynamic_existing' ? selectedLinkId : undefined,
         title: tCheck.value,
         customAlias: mode === 'dynamic_new' ? customAlias.trim() : undefined,
-        foregroundPresetId: presetId,
+        foregroundColor,
+        backgroundColor,
         idempotencyKey,
       });
 
@@ -231,7 +237,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
       setLiveMessage(
         out.verified
           ? 'QR code created and byte-verified for export.'
-          : 'QR code saved, but local verification failed. Export disabled.'
+          : 'QR code saved, but local verification failed. Export disabled.',
       );
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -251,7 +257,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
     const res = await copyToClipboard(createdQr.payload);
     if (res.ok) {
       setCopied(true);
-      setLiveMessage('Encoded URL copied to clipboard.');
+      setLiveMessage('Destination copied to clipboard.');
       setTimeout(() => setCopied(false), 2500);
     }
   };
@@ -264,22 +270,29 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
 
       {restoredNotice && isAuthenticated && (
         <div className="mb-5 rounded-[12px] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-4 py-3 text-[14px]">
-          Your QR draft is restored. Confirm the mode and select{' '}
-          <strong>Generate QR code</strong> to create it.
+          Your QR draft is restored. Confirm the mode and select <strong>Generate QR code</strong>{' '}
+          to create it.
         </div>
       )}
 
       <div className="composer-split">
         {/* Form first in DOM order */}
         <form onSubmit={handleSubmit} noValidate className="space-y-5 min-w-0">
-          {basic && <p className="text-sm">Free includes standard static QR codes. <a className="underline" href="/plans">Unlock dynamic codes and custom colors with Go or Pro.</a></p>}
+          {basic && (
+            <p className="text-sm">
+              Free includes static QR codes with a custom foreground on white.{' '}
+              <a className="underline" href="/plans">
+                Unlock dynamic codes and custom backgrounds with Go or Pro.
+              </a>
+            </p>
+          )}
           {/* Mode selector */}
           <fieldset className="space-y-2 border-0 p-0 m-0">
             <legend className="text-[14px] font-medium mb-2">QR code type</legend>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {(
                 [
-                  { id: 'static', label: 'Static', sub: '1 creation · Direct URL' },
+                  { id: 'static', label: 'Static', sub: '1 creation · Direct destination' },
                   {
                     id: 'dynamic_existing',
                     label: 'Dynamic',
@@ -296,10 +309,12 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                 return (
                   <button
                     key={opt.id}
-                    disabled={basic && opt.id!=='static'}
+                    disabled={basic && opt.id !== 'static'}
                     type="button"
                     aria-pressed={active}
                     onClick={() => {
+                      if (opt.id !== 'static' && /^(tel|sms|mailto):/.test(destination))
+                        setDestination('');
                       setMode(opt.id);
                       setFieldErrors({});
                       setGeneralError('');
@@ -315,7 +330,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                       {opt.label}
                     </span>
                     <span className="block text-[12px] text-[var(--color-text-secondary)] mt-0.5">
-                      {basic && opt.id!=='static' ? 'Go or Pro required' : opt.sub}
+                      {basic && opt.id !== 'static' ? 'Go or Pro required' : opt.sub}
                     </span>
                   </button>
                 );
@@ -396,13 +411,31 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
             </div>
           ) : (
             <div>
+              <DestinationType
+                inputId="qr-destination"
+                contacts={mode === 'static'}
+                value={destination}
+                onSelect={(prefix) => {
+                  setDestination(prefix);
+                  setFieldErrors({});
+                  setGeneralError('');
+                  setCreatedQr(null);
+                  setIdempotencyKey(crypto.randomUUID());
+                }}
+              />
               <label htmlFor="qr-destination" className="block text-[14px] font-medium mb-1.5">
-                Website URL
+                Destination
               </label>
               <input
                 id="qr-destination"
-                type="url"
-                inputMode="url"
+                type="text"
+                inputMode={
+                  destination.startsWith('mailto:')
+                    ? 'email'
+                    : /^(sms|tel):/.test(destination)
+                      ? 'tel'
+                      : 'url'
+                }
                 className="miyo-input"
                 placeholder="https://school.example/registration-form"
                 value={destination}
@@ -421,7 +454,10 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                 </p>
               ) : encodedHostHint ? (
                 <p className="mt-1.5 text-[12px] text-[var(--color-text-secondary)]">
-                  Encoded host: <span className="font-mono text-[var(--color-text-primary)]">{encodedHostHint}</span>
+                  Destination:{' '}
+                  <span className="font-mono text-[var(--color-text-primary)]">
+                    {encodedHostHint}
+                  </span>
                   {mode === 'static'
                     ? ' · Static images remain usable independently of Miyo.'
                     : ' · Editable later via My links.'}
@@ -429,7 +465,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
               ) : (
                 <p className="mt-1.5 text-[12px] text-[var(--color-text-secondary)]">
                   {mode === 'static'
-                    ? 'Static QR encodes the exact URL. To change it later, create a new code.'
+                    ? 'Static QR stores the destination directly. To change it later, create a new code.'
                     : 'Dynamic QR creates a short link record in My links so you can update the destination anytime.'}
                 </p>
               )}
@@ -437,10 +473,13 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
           )}
 
           {/* Title & optional alias */}
-          <div className={`grid grid-cols-1 ${mode === 'dynamic_new' ? 'sm:grid-cols-2' : ''} gap-4`}>
+          <div
+            className={`grid grid-cols-1 ${mode === 'dynamic_new' ? 'sm:grid-cols-2' : ''} gap-4`}
+          >
             <div>
               <label htmlFor="qr-title" className="block text-[14px] font-medium mb-1.5">
-                Title <span className="font-normal text-[var(--color-text-secondary)]">(optional)</span>
+                Title{' '}
+                <span className="font-normal text-[var(--color-text-secondary)]">(optional)</span>
               </label>
               <input
                 id="qr-title"
@@ -459,7 +498,8 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
             {mode === 'dynamic_new' && (
               <div>
                 <label htmlFor="qr-alias" className="block text-[14px] font-medium mb-1.5">
-                  Custom alias <span className="font-normal text-[var(--color-text-secondary)]">(optional)</span>
+                  Custom alias{' '}
+                  <span className="font-normal text-[var(--color-text-secondary)]">(optional)</span>
                 </label>
                 <input
                   id="qr-alias"
@@ -486,39 +526,42 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
             )}
           </div>
 
-          {/* Tested high-contrast foreground presets (Framework §3.3) */}
-          <fieldset className="border-0 p-0 m-0 space-y-2">
-            <legend className="text-[14px] font-medium">
-              Foreground color <span className="font-normal text-[var(--color-text-secondary)]">(tested ≥ 4.5:1 on white)</span>
-            </legend>
-            <div className="flex flex-wrap gap-2">
-              {QR_FOREGROUND_PRESETS.filter(p=>!basic || p.id===DEFAULT_QR_PRESET_ID).map((p) => {
-                const active = p.id === presetId;
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">QR colors</legend>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {(['Foreground', 'Background'] as const).map((label) => {
+                const bg = label === 'Background';
+                const color = bg ? backgroundColor : foregroundColor;
                 return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setPresetId(p.id)}
-                    className={`inline-flex items-center gap-2 min-h-[44px] px-3 rounded-[10px] border text-[13px] font-medium transition-colors cursor-pointer ${
-                      active
-                        ? 'border-[var(--color-action-ink)] bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)]'
-                        : 'border-[var(--color-divider)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:border-[var(--color-control-border)]'
-                    }`}
+                  <label
+                    key={label}
+                    className="flex gap-3 items-center p-3 border border-[var(--color-divider)] rounded-xl"
                   >
-                    <span
-                      className="w-4 h-4 rounded-full border border-black/15 shrink-0"
-                      style={{ backgroundColor: p.hex }}
-                      aria-hidden="true"
+                    <input
+                      aria-label={label + ' color'}
+                      type="color"
+                      value={color}
+                      disabled={bg && basic}
+                      className="w-11 h-11 cursor-pointer disabled:cursor-not-allowed"
+                      onChange={(event) => {
+                        (bg ? setBackground : setForeground)(event.target.value.toUpperCase());
+                        setIdempotencyKey(crypto.randomUUID());
+                        setCreatedQr(null);
+                      }}
                     />
-                    <span>{p.label}</span>
-                  </button>
+                    <span className="text-sm">
+                      {label}
+                      <span className="block font-mono text-xs">{color}</span>
+                    </span>
+                  </label>
                 );
               })}
             </div>
-            <p className="text-[12px] text-[var(--color-text-secondary)]">
-              Error correction M · 4-module quiet zone.
-            </p>
+            {!readable && (
+              <p role="alert" className="text-sm text-[var(--color-danger)]">
+                Choose a darker foreground or lighter background for at least 4.5:1 contrast.
+              </p>
+            )}
           </fieldset>
 
           {generalError && (
@@ -530,7 +573,10 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
               <div className="space-y-1">
                 <p className="m-0">{generalError}</p>
                 {generalError.includes('resets at 00:00 UTC') && (
-                  <Link to="/plans" className="font-medium underline text-[var(--color-action-ink)]">
+                  <Link
+                    to="/plans"
+                    className="font-medium underline text-[var(--color-action-ink)]"
+                  >
                     View plans
                   </Link>
                 )}
@@ -544,7 +590,12 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
             <button
               ref={submitBtnRef}
               type="submit"
-              disabled={submitting || insufficientForDynamicNew || (mode === 'dynamic_existing' && isAuthenticated && ownedLinks.length === 0)}
+              disabled={
+                !readable ||
+                submitting ||
+                insufficientForDynamicNew ||
+                (mode === 'dynamic_existing' && isAuthenticated && ownedLinks.length === 0)
+              }
               className="miyo-btn-primary w-full sm:w-auto px-6"
             >
               <QrCode className="w-4 h-4" aria-hidden="true" />
@@ -560,14 +611,20 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
               <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold mb-3">
                 {verifiedOut.verified ? (
                   <>
-                    <ShieldCheck className="w-4 h-4 text-[var(--color-action-ink)]" aria-hidden="true" />
+                    <ShieldCheck
+                      className="w-4 h-4 text-[var(--color-action-ink)]"
+                      aria-hidden="true"
+                    />
                     <span className="text-[var(--color-action-ink)]">
                       Verified {createdQr.mode === 'static' ? 'Static' : 'Dynamic'} QR
                     </span>
                   </>
                 ) : (
                   <>
-                    <AlertCircle className="w-4 h-4 text-[var(--color-danger)]" aria-hidden="true" />
+                    <AlertCircle
+                      className="w-4 h-4 text-[var(--color-danger)]"
+                      aria-hidden="true"
+                    />
                     <span className="text-[var(--color-danger)]">Verification failed</span>
                   </>
                 )}
@@ -592,7 +649,10 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
               ) : (
                 <div className="mt-4 w-full space-y-3">
                   <div className="flex items-center justify-center gap-2">
-                    <label htmlFor="qr-export-size" className="text-[12px] text-[var(--color-text-secondary)]">
+                    <label
+                      htmlFor="qr-export-size"
+                      className="text-[12px] text-[var(--color-text-secondary)]"
+                    >
                       PNG size:
                     </label>
                     <select
@@ -617,7 +677,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                           createdQr.payload,
                           createdQr.recipe,
                           exportSize,
-                          createdQr.title || createdQr.hostname
+                          createdQr.title || createdQr.hostname,
                         )
                       }
                       className="miyo-btn-primary text-[14px]"
@@ -630,7 +690,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                       onClick={() =>
                         downloadVerifiedSvg(
                           verifiedOut.svgString,
-                          createdQr.title || createdQr.hostname
+                          createdQr.title || createdQr.hostname,
                         )
                       }
                       className="miyo-btn-secondary text-[14px]"
@@ -641,9 +701,13 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                   </div>
 
                   <div className="flex flex-wrap justify-center gap-2">
-                    <button type="button" onClick={handleCopyPayload} className="miyo-btn-ghost text-[13px]">
+                    <button
+                      type="button"
+                      onClick={handleCopyPayload}
+                      className="miyo-btn-ghost text-[13px]"
+                    >
                       {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                      {copied ? 'Copied URL' : 'Copy URL'}
+                      {copied ? 'Copied destination' : 'Copy destination'}
                     </button>
                     {createdQr.linkedLinkId && (
                       <Link
@@ -680,7 +744,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                 {samplePreviewUrl ? (
                   <img
                     src={samplePreviewUrl}
-                    alt="Sample preview QR code demonstrating selected foreground color"
+                    alt="Sample preview QR code demonstrating selected colors"
                     className="block w-full h-auto"
                   />
                 ) : (
@@ -688,7 +752,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                 )}
               </div>
               <p className="mt-3 text-[12px] leading-[18px] text-[var(--color-text-secondary)] max-w-[26ch]">
-                Demo preview ({preset.label}).
+                Demo preview with your selected colors.
               </p>
             </>
           )}

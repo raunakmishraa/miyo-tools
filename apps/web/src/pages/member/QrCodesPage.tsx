@@ -67,7 +67,7 @@ export function QrCodesPage() {
             type="search"
             aria-label="Search QR codes"
             placeholder="Search title or destination host"
-            className="miyo-input pl-10"
+            className="miyo-input miyo-search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />

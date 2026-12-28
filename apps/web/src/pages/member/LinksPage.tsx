@@ -110,7 +110,7 @@ export function LinksPage() {
             type="search"
             aria-label="Search links"
             placeholder="Search title, code, or destination"
-            className="miyo-input pl-10"
+            className="miyo-input miyo-search"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
