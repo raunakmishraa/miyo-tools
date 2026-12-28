@@ -1,22 +1,38 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import {supabase} from '../shared/supabase';
+import { supabase } from '../shared/supabase';
 
 export function RedirectResolverPage() {
   const { code = '' } = useParams();
   const [state, setState] = useState<'loading' | 'missing' | 'deleted' | 'unavailable'>('loading');
 
   useEffect(() => {
-    let live=true;
-    supabase.rpc('miyo_resolve',{short_code:code}).then(({data,error})=>{
-      if(!live)return;
-      const row=data?.[0];
-      if(error)setState('unavailable');
-      else if(!row)setState('missing');
-      else if(row.status==='active'&&/^https?:\/\//i.test(row.destination)&&new URL(row.destination).hostname!==location.hostname)window.location.replace(row.destination);
-      else setState(row.status==='deleted'?'deleted':'unavailable');
+    let live = true;
+    // Delay until the route commits so React StrictMode does not double count.
+    const timer = window.setTimeout(async () => {
+      const visit = await supabase.rpc('miyo_visit', {
+        short_code: code,
+        qr_source: new URLSearchParams(location.search).get('qr'),
+      });
+      const { data, error } = visit.error
+        ? await supabase.rpc('miyo_resolve', { short_code: code })
+        : visit;
+      if (!live) return;
+      const row = data?.[0];
+      if (error) setState('unavailable');
+      else if (!row) setState('missing');
+      else if (
+        row.status === 'active' &&
+        /^https?:\/\//i.test(row.destination) &&
+        new URL(row.destination).hostname !== location.hostname
+      )
+        window.location.replace(row.destination);
+      else setState(row.status === 'deleted' ? 'deleted' : 'unavailable');
     });
-    return ()=>{live=false};
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
   }, [code]);
 
   if (state === 'loading') {
@@ -34,14 +50,14 @@ export function RedirectResolverPage() {
           body: 'This short link was permanently removed by its owner.',
         }
       : state === 'unavailable'
-      ? {
-          title: 'Link unavailable',
-          body: 'This link is currently paused or unavailable. If you believe it is unsafe, please report it.',
-        }
-      : {
-          title: 'Link not found (404)',
-          body: 'This Miyo short link does not exist or may have been mistyped.',
-        };
+        ? {
+            title: 'Link unavailable',
+            body: 'This link is currently paused or unavailable. If you believe it is unsafe, please report it.',
+          }
+        : {
+            title: 'Link not found (404)',
+            body: 'This Miyo short link does not exist or may have been mistyped.',
+          };
 
   return (
     <div className="min-h-svh grid place-items-center p-6 bg-[var(--color-canvas)]">

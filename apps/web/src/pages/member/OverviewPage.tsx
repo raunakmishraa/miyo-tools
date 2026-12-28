@@ -1,3 +1,4 @@
+import {Traffic} from './AnalyticsPage';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Copy, Link2, QrCode } from 'lucide-react';
@@ -52,6 +53,7 @@ export function OverviewPage() {
       </div>
 
       {/* Two tool shortcuts (Framework §2) */}
+      <Traffic summary/>
       <section aria-label="Tools" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Link
           to="/tools/url-shortener"
@@ -87,26 +89,6 @@ export function OverviewPage() {
       </section>
 
       {/* Real counts only (no invented metrics!) */}
-      <section aria-label="Workspace counts" className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-        <div className="miyo-surface rounded-[16px] p-5">
-          <p className="text-[13px] text-[var(--color-text-secondary)]">Active links</p>
-          <p className="mt-1 text-[28px] font-semibold tabular-nums">{counts.activeLinks}</p>
-        </div>
-        <div className="miyo-surface rounded-[16px] p-5">
-          <p className="text-[13px] text-[var(--color-text-secondary)]">Saved QR codes</p>
-          <p className="mt-1 text-[28px] font-semibold tabular-nums">{counts.savedQrCodes}</p>
-        </div>
-        <div className="miyo-surface rounded-[16px] p-5 col-span-2 sm:col-span-1">
-          <p className="text-[13px] text-[var(--color-text-secondary)]">Remaining allowance</p>
-          <p className="mt-1 text-[22px] font-semibold">
-            {entitlement?.unlimitedLinks
-              ? 'Unlimited links'
-              : `${entitlement?.remainingShared ?? 0} of ${entitlement?.sharedLimit ?? 5}`}
-          </p>
-        </div>
-      </section>
-
-      {/* 5 Recent items */}
       <section aria-labelledby="recent-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 id="recent-heading" className="text-[20px] leading-[28px] font-semibold">

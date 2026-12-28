@@ -160,7 +160,7 @@ function toLinkRecord(db: Workspace, link: StoredLink): ShortLinkRecord {
 function toQrRecord(db: Workspace, qr: StoredQr): QrCodeRecord {
   const linked = qr.linkedLinkId ? db.links.find((l) => l.id === qr.linkedLinkId) : undefined;
   const payload =
-    qr.mode === 'static' ? (qr.staticPayload ?? '') : linked ? `${origin()}/${linked.code}` : '';
+    qr.mode === 'static' ? (qr.staticPayload ?? '') : linked ? `${origin()}/${linked.code}?qr=${qr.id}` : '';
   return {
     id: qr.id,
     workspaceId: qr.workspaceId,

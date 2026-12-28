@@ -1,3 +1,4 @@
+import {Footer} from './Footer';
 import { MobileActions, useCloseMobileMenu } from './MobileActions';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
@@ -84,6 +85,8 @@ export function PublicLayout() {
                 )}
               </div>
 
+              <Link className="miyo-btn-ghost no-underline" to="/help/how-to-use">How to use</Link>
+              {isAuthenticated && <Link className="miyo-btn-ghost no-underline" to="/app/analytics">Analytics</Link>}
               <NavLink
                 to="/plans"
                 className={({ isActive }) =>
@@ -135,6 +138,8 @@ export function PublicLayout() {
             aria-label="Mobile navigation"
             className="md:hidden max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-[var(--color-divider)] bg-[var(--color-surface)] px-4 py-3 space-y-1"
           >
+            <Link to="/help/how-to-use" className="flex items-center min-h-[44px] px-3" onClick={()=>setMobileMenuOpen(false)}>How to use</Link>
+            {isAuthenticated && <Link to="/app/analytics" className="flex items-center min-h-[44px] px-3" onClick={()=>setMobileMenuOpen(false)}>Analytics</Link>}
             {isAuthenticated ? <MobileActions close={()=>setMobileMenuOpen(false)} /> : <>{RELEASE_1_TOOLS.map((tool) => (
               <Link
                 key={tool.id}
@@ -183,44 +188,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-[var(--color-divider)] bg-[var(--color-surface)] mt-12">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 py-10">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div>
-              <Link to="/" aria-label="Miyo Tools home" className="inline-flex items-center min-h-[44px]"><BrandLogo height={22} /></Link>
-              <p className="mt-2 text-[13px] text-[var(--color-text-secondary)]">
-                Miyo Holding · Building Possibilities.
-              </p>
-            </div>
-            <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
-              <Link
-                to="/report"
-                className="min-h-[44px] inline-flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-action-ink)] no-underline"
-              >
-                Report abuse
-              </Link>
-              <Link
-                to="/privacy"
-                className="min-h-[44px] inline-flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-action-ink)] no-underline"
-              >
-                Privacy
-              </Link>
-              <Link
-                to="/terms"
-                className="min-h-[44px] inline-flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-action-ink)] no-underline"
-              >
-                Terms
-              </Link>
-              <Link
-                to="/help"
-                className="min-h-[44px] inline-flex items-center text-[var(--color-text-secondary)] hover:text-[var(--color-action-ink)] no-underline"
-              >
-                Help
-              </Link>
-            </nav>
-          </div>
-        </div>
-      </footer>
+      <Footer/>
     </div>
   );
 }

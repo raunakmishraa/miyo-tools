@@ -96,13 +96,24 @@ export async function handleRedirect(
     const endpoint = new URL('/rest/v1/rpc/miyo_resolve', env.SUPABASE_URL);
     endpoint.searchParams.set('short_code',code);
 
-    const res = await fetch(endpoint.toString(), {
-      method: 'GET',
-      headers: {
-        apikey: env.SUPABASE_PUBLISHABLE_KEY,
-        Accept: 'application/json',
-      },
-    });
+    const headers = { apikey: env.SUPABASE_PUBLISHABLE_KEY, Accept: 'application/json' };
+    const resolve = () => fetch(endpoint, { headers });
+    const count = request.method === 'GET' && !/prefetch/i.test(
+      request.headers.get('sec-purpose') || request.headers.get('purpose') || ''
+    );
+    // Count and resolve in one round trip. Never retry a counting request.
+    let res: Response;
+    if (count) {
+      const visit = new URL('/rest/v1/rpc/miyo_visit', env.SUPABASE_URL);
+      const result = await fetch(visit, {
+        method: 'POST',
+        headers: {...headers, 'Content-Type':'application/json'},
+        body: JSON.stringify({short_code:code, qr_source:new URL(request.url).searchParams.get('qr')}),
+      }).catch(()=>null);
+      res = result?.ok ? result : await resolve();
+    } else {
+      res = await resolve();
+    }
 
     if (!res.ok) {
       return neutralPage(

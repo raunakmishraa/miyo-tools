@@ -19,18 +19,15 @@ import {
 import { useAuth } from '../../shared/auth';
 import { ApiClientError, workspaceApi } from '../../shared/apiClient';
 import { copyToClipboard } from '../../shared/clipboard';
-import {
-  clearPendingDraft,
-  readPendingDraft,
-  savePendingDraft,
-} from '../../shared/draftStorage';
+import { clearPendingDraft, readPendingDraft, savePendingDraft } from '../../shared/draftStorage';
 import { AllowancePill } from '../../components/AllowancePill';
 
 interface UrlShortenerComposerProps {
+  compact?: boolean;
   returnRoute: string;
 }
 
-export function UrlShortenerComposer({ returnRoute }: UrlShortenerComposerProps) {
+export function UrlShortenerComposer({ returnRoute, compact }: UrlShortenerComposerProps) {
   const { isAuthenticated, entitlement, refreshMe, promptSignIn } = useAuth();
   const navigate = useNavigate();
 
@@ -230,196 +227,269 @@ export function UrlShortenerComposer({ returnRoute }: UrlShortenerComposerProps)
 
       {restoredNotice && isAuthenticated && (
         <div className="rounded-[12px] border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-4 py-3 text-[14px] text-[var(--color-text-primary)]">
-          Your draft is restored. Review the details and select <strong>Shorten link</strong> to create it.
+          Your draft is restored. Review the details and select <strong>Shorten link</strong> to
+          create it.
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <label htmlFor="short-destination" className="text-[14px] font-medium">
-              Destination URL
-            </label>
-            <button
-              type="button"
-              onClick={handlePaste}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-action-ink)] hover:underline cursor-pointer min-h-[32px] px-1"
-            >
-              <ClipboardPaste className="w-3.5 h-3.5" aria-hidden="true" />
-              Paste
-            </button>
-          </div>
-          <input
-            ref={destinationRef}
-            id="short-destination"
-            type="url"
-            inputMode="url"
-            autoComplete="url"
-            className="miyo-input"
-            placeholder="https://school.example/admissions"
-            value={destination}
-            onChange={(e) => {
-              setDestination(e.target.value);
-              if (fieldErrors.destination) {
-                setFieldErrors((prev) => ({ ...prev, destination: '' }));
-              }
-              setGeneralError('');
-              setIdempotencyKey(crypto.randomUUID());
-            }}
-            aria-invalid={Boolean(fieldErrors.destination)}
-            aria-describedby={
-              fieldErrors.destination ? 'short-destination-error' : 'short-destination-hint'
-            }
-          />
-          {fieldErrors.destination ? (
-            <div
-              id="short-destination-error"
-              role="alert"
-              className="mt-1.5 flex items-start gap-2 text-[13px] text-[var(--color-danger)]"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>
-                {fieldErrors.destination}{' '}
-                {urlCheck?.suggestedHttps && (
-                  <button
-                    type="button"
-                    onClick={() => handleAcceptHttps(urlCheck.suggestedHttps!)}
-                    className="underline font-medium text-[var(--color-action-ink)] cursor-pointer"
-                  >
-                    Use https://
-                  </button>
-                )}
-              </span>
-            </div>
-          ) : urlCheck?.suggestedHttps ? (
-            <p
-              id="short-destination-hint"
-              className="mt-1.5 text-[13px] text-[var(--color-text-secondary)]"
-            >
-              Missing protocol.{' '}
-              <button
-                type="button"
-                onClick={() => handleAcceptHttps(urlCheck.suggestedHttps!)}
-                className="underline font-medium text-[var(--color-action-ink)] cursor-pointer"
-              >
-                Use {urlCheck.suggestedHttps}
-              </button>
-            </p>
-          ) : urlCheck?.ok && urlCheck.hostname ? (
-            <p
-              id="short-destination-hint"
-              className="mt-1.5 text-[13px] text-[var(--color-text-secondary)]"
-            >
-              Hostname: <span className="font-mono text-[12px] text-[var(--color-text-primary)]">{urlCheck.hostname}</span>
-              {' · '}No tracking parameters added.
-            </p>
-          ) : (
-            <p
-              id="short-destination-hint"
-              className="mt-1.5 text-[12px] text-[var(--color-text-secondary)]"
-            >
-              HTTP or HTTPS URL.
-            </p>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="short-title" className="block text-[14px] font-medium mb-1.5">
-              Title <span className="font-normal text-[var(--color-text-secondary)]">(optional)</span>
-            </label>
+      {compact ? (
+        <form onSubmit={handleSubmit} noValidate>
+          <div className="quick-link">
             <input
-              ref={titleRef}
-              id="short-title"
-              type="text"
-              maxLength={100}
-              className="miyo-input"
-              placeholder="Admissions registration"
-              value={title}
+              aria-label="Long URL"
+              inputMode="url"
+              autoComplete="url"
+              placeholder="Paste your long URL here (https://…)"
+              ref={destinationRef}
+              value={destination}
               onChange={(e) => {
-                setTitle(e.target.value);
-                if (fieldErrors.title) setFieldErrors((p) => ({ ...p, title: '' }));
+                setDestination(e.target.value);
+                setFieldErrors({});
+                setGeneralError('');
+                setResult(null);
                 setIdempotencyKey(crypto.randomUUID());
               }}
-              aria-invalid={Boolean(fieldErrors.title)}
-              aria-describedby={fieldErrors.title ? 'short-title-error' : undefined}
             />
-            {fieldErrors.title && (
-              <p id="short-title-error" role="alert" className="mt-1.5 text-[13px] text-[var(--color-danger)]">
-                {fieldErrors.title}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="short-alias" className="block text-[14px] font-medium mb-1.5">
-              Custom alias <span className="font-normal text-[var(--color-text-secondary)]">(optional)</span>
-            </label>
             <input
-              ref={aliasRef}
-              id="short-alias"
-              type="text"
+              aria-label="Custom alias (optional)"
               maxLength={48}
-              className="miyo-input"
-              placeholder="apply-2026"
+              placeholder="Alias (optional)"
+              ref={aliasRef}
               value={customAlias}
               onChange={(e) => {
                 setCustomAlias(e.target.value);
-                if (fieldErrors.customAlias) {
-                  setFieldErrors((p) => ({ ...p, customAlias: '' }));
-                }
+                setFieldErrors({});
+                setGeneralError('');
+                setResult(null);
                 setIdempotencyKey(crypto.randomUUID());
               }}
-              aria-invalid={Boolean(fieldErrors.customAlias)}
+            />
+            <button type="submit" ref={submitBtnRef} disabled={submitting}>
+              {submitting ? 'Shortening…' : 'Shorten Link'}
+            </button>
+          </div>
+          {(generalError || Object.values(fieldErrors).some(Boolean)) && (
+            <p role="alert" className="text-[var(--color-danger)] mt-3">
+              {generalError || Object.values(fieldErrors).join(' ')}
+            </p>
+          )}
+          {urlCheck?.suggestedHttps && (
+            <button
+              type="button"
+              className="miyo-btn-ghost break-all"
+              onClick={() => handleAcceptHttps(urlCheck.suggestedHttps!)}
+            >
+              Use {urlCheck.suggestedHttps}
+            </button>
+          )}
+        </form>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label htmlFor="short-destination" className="text-[14px] font-medium">
+                Destination URL
+              </label>
+              <button
+                type="button"
+                onClick={handlePaste}
+                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-action-ink)] hover:underline cursor-pointer min-h-[32px] px-1"
+              >
+                <ClipboardPaste className="w-3.5 h-3.5" aria-hidden="true" />
+                Paste
+              </button>
+            </div>
+            <input
+              ref={destinationRef}
+              id="short-destination"
+              type="url"
+              inputMode="url"
+              autoComplete="url"
+              className="miyo-input"
+              placeholder="https://school.example/admissions"
+              value={destination}
+              onChange={(e) => {
+                setDestination(e.target.value);
+                if (fieldErrors.destination) {
+                  setFieldErrors((prev) => ({ ...prev, destination: '' }));
+                }
+                setGeneralError('');
+                setIdempotencyKey(crypto.randomUUID());
+              }}
+              aria-invalid={Boolean(fieldErrors.destination)}
               aria-describedby={
-                fieldErrors.customAlias ? 'short-alias-error' : 'short-alias-hint'
+                fieldErrors.destination ? 'short-destination-error' : 'short-destination-hint'
               }
             />
-            {fieldErrors.customAlias ? (
-              <p id="short-alias-error" role="alert" className="mt-1.5 text-[13px] text-[var(--color-danger)]">
-                {fieldErrors.customAlias}
+            {fieldErrors.destination ? (
+              <div
+                id="short-destination-error"
+                role="alert"
+                className="mt-1.5 flex items-start gap-2 text-[13px] text-[var(--color-danger)]"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  {fieldErrors.destination}{' '}
+                  {urlCheck?.suggestedHttps && (
+                    <button
+                      type="button"
+                      onClick={() => handleAcceptHttps(urlCheck.suggestedHttps!)}
+                      className="underline font-medium text-[var(--color-action-ink)] cursor-pointer"
+                    >
+                      Use https://
+                    </button>
+                  )}
+                </span>
+              </div>
+            ) : urlCheck?.suggestedHttps ? (
+              <p
+                id="short-destination-hint"
+                className="mt-1.5 text-[13px] text-[var(--color-text-secondary)]"
+              >
+                Missing protocol.{' '}
+                <button
+                  type="button"
+                  onClick={() => handleAcceptHttps(urlCheck.suggestedHttps!)}
+                  className="underline font-medium text-[var(--color-action-ink)] cursor-pointer"
+                >
+                  Use {urlCheck.suggestedHttps}
+                </button>
+              </p>
+            ) : urlCheck?.ok && urlCheck.hostname ? (
+              <p
+                id="short-destination-hint"
+                className="mt-1.5 text-[13px] text-[var(--color-text-secondary)]"
+              >
+                Hostname:{' '}
+                <span className="font-mono text-[12px] text-[var(--color-text-primary)]">
+                  {urlCheck.hostname}
+                </span>
+                {' · '}No tracking parameters added.
               </p>
             ) : (
-              <p id="short-alias-hint" className="mt-1.5 text-[12px] text-[var(--color-text-secondary)]">
-                3–48 letters, digits, hyphens, or underscores. Case-sensitive.
+              <p
+                id="short-destination-hint"
+                className="mt-1.5 text-[12px] text-[var(--color-text-secondary)]"
+              >
+                HTTP or HTTPS URL.
               </p>
             )}
           </div>
-        </div>
 
-        {generalError && (
-          <div
-            role="alert"
-            className="rounded-[12px] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-4 py-3 flex items-start gap-2.5 text-[14px] text-[var(--color-danger)]"
-          >
-            <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
-            <div className="space-y-1">
-              <p className="m-0">{generalError}</p>
-              {generalError.includes('resets at 00:00 UTC') && (
-                <Link to="/plans" className="font-medium underline text-[var(--color-action-ink)]">
-                  View plans
-                </Link>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="short-title" className="block text-[14px] font-medium mb-1.5">
+                Title{' '}
+                <span className="font-normal text-[var(--color-text-secondary)]">(optional)</span>
+              </label>
+              <input
+                ref={titleRef}
+                id="short-title"
+                type="text"
+                maxLength={100}
+                className="miyo-input"
+                placeholder="Admissions registration"
+                value={title}
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  if (fieldErrors.title) setFieldErrors((p) => ({ ...p, title: '' }));
+                  setIdempotencyKey(crypto.randomUUID());
+                }}
+                aria-invalid={Boolean(fieldErrors.title)}
+                aria-describedby={fieldErrors.title ? 'short-title-error' : undefined}
+              />
+              {fieldErrors.title && (
+                <p
+                  id="short-title-error"
+                  role="alert"
+                  className="mt-1.5 text-[13px] text-[var(--color-danger)]"
+                >
+                  {fieldErrors.title}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="short-alias" className="block text-[14px] font-medium mb-1.5">
+                Custom alias{' '}
+                <span className="font-normal text-[var(--color-text-secondary)]">(optional)</span>
+              </label>
+              <input
+                ref={aliasRef}
+                id="short-alias"
+                type="text"
+                maxLength={48}
+                className="miyo-input"
+                placeholder="apply-2026"
+                value={customAlias}
+                onChange={(e) => {
+                  setCustomAlias(e.target.value);
+                  if (fieldErrors.customAlias) {
+                    setFieldErrors((p) => ({ ...p, customAlias: '' }));
+                  }
+                  setIdempotencyKey(crypto.randomUUID());
+                }}
+                aria-invalid={Boolean(fieldErrors.customAlias)}
+                aria-describedby={
+                  fieldErrors.customAlias ? 'short-alias-error' : 'short-alias-hint'
+                }
+              />
+              {fieldErrors.customAlias ? (
+                <p
+                  id="short-alias-error"
+                  role="alert"
+                  className="mt-1.5 text-[13px] text-[var(--color-danger)]"
+                >
+                  {fieldErrors.customAlias}
+                </p>
+              ) : (
+                <p
+                  id="short-alias-hint"
+                  className="mt-1.5 text-[12px] text-[var(--color-text-secondary)]"
+                >
+                  3–48 letters, digits, hyphens, or underscores. Case-sensitive.
+                </p>
               )}
             </div>
           </div>
-        )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <AllowancePill entitlement={entitlement} />
+          {generalError && (
+            <div
+              role="alert"
+              className="rounded-[12px] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-4 py-3 flex items-start gap-2.5 text-[14px] text-[var(--color-danger)]"
+            >
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="m-0">{generalError}</p>
+                {generalError.includes('resets at 00:00 UTC') && (
+                  <Link
+                    to="/plans"
+                    className="font-medium underline text-[var(--color-action-ink)]"
+                  >
+                    View plans
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <AllowancePill entitlement={entitlement} />
+            </div>
+
+            <button
+              ref={submitBtnRef}
+              type="submit"
+              disabled={submitting}
+              className="miyo-btn-primary w-full sm:w-auto px-6"
+            >
+              <Link2 className="w-4 h-4" aria-hidden="true" />
+              {submitting ? 'Shortening...' : 'Shorten link'}
+            </button>
           </div>
-
-          <button
-            ref={submitBtnRef}
-            type="submit"
-            disabled={submitting}
-            className="miyo-btn-primary w-full sm:w-auto px-6"
-          >
-            <Link2 className="w-4 h-4" aria-hidden="true" />
-            {submitting ? 'Shortening...' : 'Shorten link'}
-          </button>
-        </div>
-      </form>
+        </form>
+      )}
 
       {/* Reserved result region */}
       {result && (
@@ -433,9 +503,7 @@ export function UrlShortenerComposer({ returnRoute }: UrlShortenerComposerProps)
                 Short link ready
               </p>
               {result.title && (
-                <h3 className="text-[18px] font-semibold mt-0.5 truncate">
-                  {result.title}
-                </h3>
+                <h3 className="text-[18px] font-semibold mt-0.5 truncate">{result.title}</h3>
               )}
               <a
                 href={result.shortUrl}

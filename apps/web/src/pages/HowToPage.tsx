@@ -1,0 +1,55 @@
+import { Link } from 'react-router-dom';
+import { useAuth } from '../shared/auth';
+const steps = [
+  [
+    'Shorten a link',
+    'Paste a full https:// address. Leave the alias blank for a random code, or use 3–48 letters, digits, hyphens or underscores. Select Shorten Link, sign in if prompted, then confirm and copy your link.',
+    'Shorten a URL',
+    '/tools/url-shortener',
+  ],
+  [
+    'Choose a QR code',
+    'Use Static for a fixed website. Choose Dynamic and select an existing short link to track visits or change the destination after printing. Download the PNG or SVG and test it with your phone.',
+    'Create a QR code',
+    '/tools/qr-generator',
+  ],
+  [
+    'Manage destinations',
+    'Open My links and select a title. Edit the destination to update every dynamic QR linked to it. Pause to temporarily stop visits. Deleting a link permanently disables it.',
+    'My links',
+    '/app/links',
+  ],
+  [
+    'Read your analytics',
+    'Open Analytics to compare links or select one alias. Click growth compares the last seven UTC dates, including today, with the previous seven. QR scans count visits through marked dynamic codes. A camera preview alone cannot be measured.',
+    'View analytics',
+    '/app/analytics',
+  ],
+];
+export function HowToPage() {
+  const { isAuthenticated } = useAuth();
+  return (
+    <article className="max-w-3xl px-5 py-12 mx-auto">
+      <h1 className="text-4xl font-bold tracking-tight">How to use Miyo Tools</h1>
+      <p className="mt-4 mb-8">
+        Sign in with Google or email. Free accounts on the same IP share five creations a day,
+        resetting at midnight UTC. A dynamic QR with a new link uses two. Visits and downloads are
+        free.
+      </p>
+      {steps.map(([title, body, label, path], i) => (
+        <section key={title} className="py-6 border-t border-[var(--color-divider)]">
+          <h2 className="text-xl font-semibold">
+            {i + 1}. {title}
+          </h2>
+          <p className="my-3 leading-relaxed text-[var(--color-text-secondary)]">{body}</p>
+          <Link
+            className="miyo-btn-secondary no-underline"
+            to={!isAuthenticated && path!.startsWith('/app') ? '/sign-in?returnTo=' + path : path!}
+          >
+            {label}
+          </Link>
+        </section>
+      ))}
+    </article>
+  );
+}

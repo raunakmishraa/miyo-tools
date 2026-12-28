@@ -133,11 +133,11 @@ export function PrivacyPage() {
         </section>
         <section>
           <h2 className="text-[18px] font-semibold text-[var(--color-text-primary)] mb-1">
-            No visitor tracking
+            Link analytics
           </h2>
           <p>
-            No raw visitor IP logs, recipient cookies, or scan history are stored. Daily quota
-            counters use a keyed digest and are purged within 48 hours after the UTC day closes.
+            We store daily counts of link clicks and dynamic QR visits. Analytics do not store individual visitor identities or IP addresses. Daily creation
+            limits are tracked separately using a daily network digest.
           </p>
         </section>
         <section>

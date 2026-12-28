@@ -1,3 +1,5 @@
+import {Footer} from './Footer';
+import {ChartLine, CircleHelp} from 'lucide-react';
 import { MobileActions, useCloseMobileMenu } from './MobileActions';
 import { useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
@@ -23,6 +25,8 @@ const MEMBER_NAV = [
   { to: '/app', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/app/links', label: 'My links', icon: Link2, end: false },
   { to: '/app/qr', label: 'My QR codes', icon: QrCode, end: false },
+  { to: '/app/analytics', label:'Analytics',icon:ChartLine,end:false },
+  { to: '/help/how-to-use', label:'How to use',icon:CircleHelp,end:false },
   { to: '/app/settings', label: 'Settings', icon: Settings, end: false },
 ];
 
@@ -59,7 +63,7 @@ export function MemberLayout() {
               <Menu className="w-5 h-5" aria-hidden="true" />
             </button></div>
 
-            <Link to="/app" className="no-underline shrink-0 inline-flex items-center min-h-[44px]">
+            <Link to="/" aria-label="Miyo Tools home" className="no-underline shrink-0 inline-flex items-center min-h-[44px]">
               <BrandLogo height={24} />
             </Link>
 
@@ -301,7 +305,7 @@ export function MemberLayout() {
             />
             <div className="relative z-10 overflow-y-auto overscroll-contain w-[300px] max-w-[85vw] bg-[var(--color-surface)] border-r border-[var(--color-divider)] p-4 flex flex-col">
               <div className="flex items-center justify-between mb-4">
-                <BrandLogo height={24} />
+                <Link to="/" aria-label="Miyo Tools home"><BrandLogo height={24} /></Link>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
@@ -347,6 +351,7 @@ export function MemberLayout() {
           <Outlet />
         </main>
       </div>
+      <Footer/>
     </div>
   );
 }

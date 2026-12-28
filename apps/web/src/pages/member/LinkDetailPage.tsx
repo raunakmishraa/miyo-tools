@@ -109,6 +109,7 @@ export function LinkDetailPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
+          <Link className="miyo-btn-secondary no-underline" to={`/app/analytics?link=${id}`}>Analytics</Link>
           <button type="button" onClick={handleCopy} className="miyo-btn-primary">
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             {copied ? 'Copied' : 'Copy'}

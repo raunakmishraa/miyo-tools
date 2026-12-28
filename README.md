@@ -25,3 +25,9 @@ npm run dev
 ```
 
 Sign in with email and password or Google. New users can create an account and confirm their email. The app connects to the linked Supabase project even during local development. Use a separate project for isolated testing. See [Auth setup](SUPABASE_README.md) and [deployment](docs/DEPLOYMENT.md).
+
+## Analytics
+
+Apply migration 0005 before deploying the web app and Worker together. The Worker resolves active GET requests through miyo_visit, with read-only fallback on failure. HEAD and explicit prefetch requests use miyo_resolve. Run supabase/tests/analytics.sql to check counting and isolation in a rollback-only transaction.
+
+Open /app/analytics to filter by alias. Totals cover retained links from the start of collection. Growth compares clicks on the last seven UTC dates including today with the preceding seven. Newly rendered dynamic QR codes carry a qr query parameter identifying their saved recipe. Visits to that URL are counted as scans instead of clicks while the recipe exists. Old printed codes without a marker and shared plain links count as clicks. These are request counts, not unique people or verified camera events. Static QR codes go straight to their destinations. No visitor identifiers are stored by analytics.

@@ -1,3 +1,5 @@
+import { AnalyticsPage } from './pages/member/AnalyticsPage';
+import { HowToPage } from './pages/HowToPage';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from './shared/theme';
 import { AuthProvider } from './shared/auth';
@@ -44,6 +46,7 @@ export function App() {
               <Route path="/report" element={<ReportPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/terms" element={<TermsPage />} />
+              <Route path="/help/how-to-use" element={<HowToPage/>}/>
               <Route path="/help" element={<HelpPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
@@ -51,6 +54,7 @@ export function App() {
             {/* Member workspace */}
             <Route path="/app" element={<MemberLayout />}>
               <Route index element={<OverviewPage />} />
+              <Route path="analytics" element={<AnalyticsPage/>}/>
               <Route path="links" element={<LinksPage />} />
               <Route path="links/:id" element={<LinkDetailPage />} />
               <Route path="qr" element={<QrCodesPage />} />
