@@ -1,3 +1,4 @@
+import { TeamInbox } from './shared/teamInbox';
 import { TeamsPage } from './pages/member/TeamsPage';
 import { AdminPage } from './pages/member/AdminPage';
 import { AnalyticsPage } from './pages/member/AnalyticsPage';
@@ -36,7 +37,9 @@ export function App() {
           <Route
             element={
               <AuthProvider>
-                <Outlet />
+                <TeamInbox>
+                  <Outlet />
+                </TeamInbox>
               </AuthProvider>
             }
           >

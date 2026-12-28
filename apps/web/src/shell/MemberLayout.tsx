@@ -1,3 +1,4 @@
+import { TeamDot } from '../shared/teamInbox';
 import { useState } from 'react';
 import { Navigate, NavLink, Outlet } from 'react-router-dom';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
@@ -68,7 +69,14 @@ export function MemberLayout() {
                   }`
                 }
               >
-                <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+                <span className="relative">
+                  <Icon className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+                  {to === '/app/teams' && (
+                    <span className="absolute -right-1.5 -top-2 leading-none">
+                      <TeamDot />
+                    </span>
+                  )}
+                </span>
                 {!collapsed && <span className="truncate">{label}</span>}
               </NavLink>
             ))}

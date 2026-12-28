@@ -2,13 +2,13 @@ import { Link } from 'react-router-dom';
 import { Link2, QrCode, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '../shared/auth';
 
-export function MobileActions({ close }: { close: () => void }) {
+export function MobileActions({ close, inWorkspace }: { close: () => void; inWorkspace: boolean }) {
   const { user, signOut } = useAuth();
   const row =
     'flex items-center gap-3 min-h-[44px] px-3 rounded-[10px] text-[15px] font-medium no-underline hover:bg-[var(--color-surface-subtle)]';
   return (
     <>
-      <h2 className="text-sm font-semibold px-3 pt-3">Create</h2>
+      <h2 className="text-sm font-semibold px-3 pt-3">{inWorkspace ? 'Create' : 'Tools'}</h2>
       <Link className={row} to="/tools/url-shortener" onClick={close}>
         <Link2 size={18} />
         Short link
@@ -28,7 +28,7 @@ export function MobileActions({ close }: { close: () => void }) {
       </Link>
       <button
         type="button"
-        className={row + ' w-full text-[var(--color-danger)]'}
+        className={row + ' cursor-pointer w-full text-[var(--color-danger)]'}
         onClick={() => {
           close();
           void signOut();

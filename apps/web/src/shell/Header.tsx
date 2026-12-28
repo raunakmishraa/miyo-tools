@@ -1,3 +1,4 @@
+import { TeamDot } from '../shared/teamInbox';
 import { useLayoutEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, Menu, Plus, X, Link2, QrCode } from 'lucide-react';
@@ -25,8 +26,8 @@ export function Header() {
   const { pathname, hash } = useLocation();
   const inWorkspace = pathname === '/app' || pathname.startsWith('/app/');
   const workspaceLink = isAuthenticated && !inWorkspace && (
-    <Link className={row} to="/app" onClick={close}>
-      Workspace
+    <Link className="miyo-btn-primary no-underline" to="/app" onClick={close}>
+      Workspace <TeamDot />
     </Link>
   );
   useLayoutEffect(() => {
@@ -84,7 +85,6 @@ export function Header() {
             {menu === 'tools' && <div className={panel + ' left-0'}>{tools}</div>}
           </div>
           {common}
-          {workspaceLink}
         </nav>
         <div className="ml-auto flex gap-1 xl:gap-3 items-center">
           {isAuthenticated && (
@@ -96,16 +96,20 @@ export function Header() {
           <div className="hidden lg:flex items-center gap-2">
             {isAuthenticated ? (
               <>
-                <div className="relative" ref={menu === 'create' ? active : null}>
-                  <button className="miyo-btn-primary" {...toggle('create')}>
-                    <Plus size={16} />
-                    Create
-                  </button>
-                  {menu === 'create' && <div className={panel + ' right-0'}>{tools}</div>}
-                </div>
+                {inWorkspace ? (
+                  <div className="relative" ref={menu === 'create' ? active : null}>
+                    <button className="miyo-btn-primary" {...toggle('create')}>
+                      <Plus size={16} />
+                      Create
+                    </button>
+                    {menu === 'create' && <div className={panel + ' right-0'}>{tools}</div>}
+                  </div>
+                ) : (
+                  workspaceLink
+                )}
                 <div className="relative" ref={menu === 'profile' ? active : null}>
                   <button
-                    className="size-11 rounded-full border border-[var(--color-divider)] bg-[var(--color-surface-subtle)] font-semibold"
+                    className="cursor-pointer size-11 rounded-full border border-[var(--color-divider)] bg-[var(--color-surface-subtle)] font-semibold"
                     aria-label="Account menu"
                     {...toggle('profile')}
                   >
@@ -124,7 +128,7 @@ export function Header() {
                         Plans &amp; allowance
                       </Link>
                       <button
-                        className={row + ' w-full text-[var(--color-danger)]'}
+                        className={row + ' cursor-pointer w-full text-[var(--color-danger)]'}
                         onClick={() => {
                           close();
                           void signOut();
@@ -142,10 +146,13 @@ export function Header() {
           </div>
           <div className="lg:hidden" ref={menu === 'mobile' ? active : null}>
             <button
-              className="miyo-btn-ghost w-11"
+              className="relative miyo-btn-ghost w-11"
               {...toggle('mobile')}
               aria-label={menu === 'mobile' ? 'Close navigation menu' : 'Open navigation menu'}
             >
+              <span className="absolute right-0 top-0 leading-none">
+                <TeamDot />
+              </span>
               {menu === 'mobile' ? <X size={20} /> : <Menu size={20} />}
             </button>
             {menu === 'mobile' && (
@@ -178,9 +185,10 @@ export function Header() {
                         <Link key={to} className={row} to={to} onClick={close}>
                           <Icon size={18} />
                           {label}
+                          {to === '/app/teams' && <TeamDot />}
                         </Link>
                       ))}
-                    <MobileActions close={close} />
+                    <MobileActions close={close} inWorkspace={inWorkspace} />
                   </>
                 ) : (
                   <>
