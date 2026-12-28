@@ -15,7 +15,7 @@ import {
   type ShortLinkRecord,
   type UserProfile,
 } from '@miyo/contracts';
-import { buildQrRecipe } from './qrEngine';
+import { buildQrRecipe,generateAndVerifyQr } from './qrEngine';
 
 import { supabase } from './supabase';
 import type { User } from '@supabase/supabase-js';
@@ -72,7 +72,7 @@ async function sync(
   if (error) {
     if (error.code === '23505') throwErr(409, 'ALIAS_TAKEN', 'This alias is already in use.');
     if (error.message === 'MONTHLY_QUOTA') throwErr(429, 'QUOTA_EXCEEDED', 'Monthly limit reached. It resets on the first day of the month UTC.');
-    if (error.message === 'UPGRADE_QR') throwErr(403, 'VALIDATION_ERROR', 'Custom backgrounds and dynamic QR codes require Go or Pro.');
+    if (error.message === 'UPGRADE_QR') throwErr(403, 'VALIDATION_ERROR', 'Custom backgrounds and dynamic QR codes require a paid plan.');
     if (error.message === 'TEAM_MEMBER') throwErr(409, 'ACTIVE_TERM_EXISTS', 'Your team owner manages this plan. Leave the team to activate a personal code.');
     if (error.message === 'QUOTA') throwErr(429, 'QUOTA_EXCEEDED', 'Daily limit reached.');
     if (error.message === 'INVALID_CODE')
@@ -124,6 +124,9 @@ async function save(db: Workspace, action: string, payload: Record<string, unkno
   );
   state.idempotency = db.idempotency;
   return state.entitlement;
+}
+export async function refreshUsage() {
+  await save(readDb(), 'read', {});
 }
 function origin(): string {
   return typeof window !== 'undefined' ? window.location.origin : 'https://miyo-tools.workers.dev';
@@ -370,7 +373,7 @@ export const workspaceApi = {
     db.links.unshift(stored);
     const response = {
       link: toLinkRecord(db, stored),
-      charge: 1,
+      charge: db.entitlement.unlimitedLinks ? 0 : 1,
       entitlement: resolveEntitlement(db),
     };
     db.idempotency[input.idempotencyKey] = { payloadHash, response };
@@ -507,6 +510,7 @@ export const workspaceApi = {
     customAlias?: string;
     foregroundColor: string;
     backgroundColor: string;
+    logo?: string;
     idempotencyKey: string;
   }): Promise<{
     qr: QrCodeRecord;
@@ -523,7 +527,7 @@ export const workspaceApi = {
 
     if (!readableQr(input.foregroundColor,input.backgroundColor))
       throwErr(422,'VALIDATION_ERROR','Choose a darker foreground or lighter background.');
-    const recipe = buildQrRecipe(input.foregroundColor,input.backgroundColor);
+    const recipe = buildQrRecipe(input.foregroundColor,input.backgroundColor,input.logo);
 
     const payloadHash = await sha256Hex(
       JSON.stringify({
@@ -606,7 +610,7 @@ export const workspaceApi = {
         throwErr(422, 'VALIDATION_ERROR', 'Fix the highlighted fields.', fieldErrors);
       }
       const code = allocateUniqueCode(db, aliasCheck.value || undefined);
-      charge = 2;
+      charge = db.entitlement.unlimitedLinks ? 1 : 2;
 
       createdLink = {
         id: crypto.randomUUID(),
@@ -638,6 +642,8 @@ export const workspaceApi = {
       };
     }
 
+    if (recipe.logo && !(await generateAndVerifyQr(toQrRecord(db, storedQr).payload, recipe)).verified)
+      throwErr(422, 'VALIDATION_ERROR', 'This QR code could not be verified. Shorten the address or remove the logo.');
     db.qrCodes.unshift(storedQr);
     const response = {
       qr: toQrRecord(db, storedQr),

@@ -31,6 +31,7 @@ import { clearPendingDraft, readPendingDraft, savePendingDraft } from '../../sha
 import {
   buildQrRecipe,
   downloadVerifiedPng,
+  prepareLogo,
   downloadVerifiedSvg,
   generateAndVerifyQr,
   type VerifiedQrOutput,
@@ -69,6 +70,9 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => crypto.randomUUID());
 
   const submitBtnRef = useRef<HTMLButtonElement>(null);
+  const [logo, setLogo] = useState<string>();
+  const business = entitlement?.planId === 'starter' || entitlement?.planId === 'business';
+  const activeLogo = business ? logo : undefined;
   const basic = !entitlement?.extended;
 
   const managedHosts = useMemo(() => {
@@ -126,7 +130,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
   // Fixed demonstration "Sample preview" until authorization and creation succeed (§3.3)
   useEffect(() => {
     let cancelled = false;
-    const recipe = buildQrRecipe(foregroundColor, backgroundColor);
+    const recipe = buildQrRecipe(foregroundColor, backgroundColor, activeLogo);
     generateAndVerifyQr(QR_SAMPLE_PAYLOAD, recipe).then((out) => {
       if (!cancelled) {
         setSamplePreviewUrl(out.previewDataUrl);
@@ -135,11 +139,15 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
     return () => {
       cancelled = true;
     };
-  }, [foregroundColor, backgroundColor]);
+  }, [foregroundColor, backgroundColor, activeLogo]);
 
   const remaining = entitlement?.remainingShared ?? null;
   const insufficientForDynamicNew =
-    isAuthenticated && mode === 'dynamic_new' && remaining !== null && remaining === 1;
+    isAuthenticated &&
+    mode === 'dynamic_new' &&
+    remaining !== null &&
+    remaining === 1 &&
+    !entitlement?.unlimitedLinks;
 
   useEffect(() => {
     if (basic) {
@@ -223,6 +231,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
         customAlias: mode === 'dynamic_new' ? customAlias.trim() : undefined,
         foregroundColor,
         backgroundColor,
+        logo: activeLogo,
         idempotencyKey,
       });
 
@@ -282,7 +291,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
             <p className="text-sm">
               Free includes static QR codes with a custom foreground on white.{' '}
               <a className="underline" href="/plans">
-                Unlock dynamic codes and custom backgrounds with Go or Pro.
+                Unlock dynamic codes and custom backgrounds with a paid plan.
               </a>
             </p>
           )}
@@ -301,7 +310,9 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                   {
                     id: 'dynamic_new',
                     label: 'Dynamic + new link',
-                    sub: '2 creations · Editable',
+                    sub: entitlement?.unlimitedLinks
+                      ? '1 QR code · Editable'
+                      : '2 creations · Editable',
                   },
                 ] as const
               ).map((opt) => {
@@ -330,7 +341,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                       {opt.label}
                     </span>
                     <span className="block text-[12px] text-[var(--color-text-secondary)] mt-0.5">
-                      {basic && opt.id !== 'static' ? 'Go or Pro required' : opt.sub}
+                      {basic && opt.id !== 'static' ? 'Paid plan required' : opt.sub}
                     </span>
                   </button>
                 );
@@ -564,6 +575,35 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
             )}
           </fieldset>
 
+          {business && (
+            <div className="space-y-2">
+              <label className="block">
+                Center logo (optional)
+                <input
+                  type="file"
+                  className="block w-full text-sm my-2"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={submitting}
+                  onChange={async (e) => {
+                    const file = e.currentTarget.files?.[0];
+                    e.currentTarget.value = '';
+                    if (!file) return;
+                    try {
+                      setLogo(await prepareLogo(file));
+                      setGeneralError('');
+                    } catch {
+                      setGeneralError('Choose a PNG, JPEG or WebP up to 2 MB.');
+                    }
+                  }}
+                />
+              </label>
+              {logo && (
+                <button type="button" className="underline" onClick={() => setLogo(undefined)}>
+                  Remove logo
+                </button>
+              )}
+            </div>
+          )}
           {generalError && (
             <div
               role="alert"

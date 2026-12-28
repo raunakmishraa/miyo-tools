@@ -15,7 +15,7 @@ const steps = [
   ],
   [
     'Choose a QR code',
-    'Choose a destination type and complete the prefilled address. Use Static for websites, telephone numbers, SMS or email. Choose a foreground color on any plan. Go and Pro also support custom backgrounds. On Go or Pro, choose Dynamic and select an existing short link to track visits or change the destination after printing. Download the PNG or SVG and test it with your phone.',
+    'Choose a destination type and complete the prefilled address. Use Static for websites, telephone numbers, SMS or email. Choose a foreground color on any plan. Paid plans also support custom backgrounds. On a paid plan, choose Dynamic and select an existing short link to track visits or change the destination after printing. Download the PNG or SVG and test it with your phone.',
     'Create a QR code',
     '/tools/qr-generator',
   ],
@@ -26,8 +26,14 @@ const steps = [
     '/app/links',
   ],
   [
+    'Run a Business campaign',
+    'On Business Starter or Business Pro, open Campaigns and name a campaign. Select a short link, assign it to the campaign and add any extra aliases. All aliases follow the same destination and contribute to the same totals. In the QR generator, upload a PNG, JPEG or WebP logo up to 2 MB.',
+    'Open Campaigns',
+    '/app/campaigns',
+  ],
+  [
     'Read your analytics',
-    'Open Analytics to compare links or select one alias. On Go and Pro, click growth compares the last seven UTC dates, including today, with the previous seven. QR scans count visits through marked dynamic codes. A camera preview alone cannot be measured.',
+    'Open Analytics to compare links or select one alias. On paid plans, click growth compares the last seven UTC dates, including today, with the previous seven. QR scans count visits through marked dynamic codes. A camera preview alone cannot be measured.',
     'View analytics',
     '/app/analytics',
   ],
@@ -39,7 +45,7 @@ export function HowToPage() {
       <h1 className="text-4xl font-bold tracking-tight">How to use Miyo Tools</h1>
       <p className="mt-4 mb-8">
         Sign in with Google or email. Free accounts on the same IP share 25 creations a day with a 250 monthly cap,
-        resetting at midnight UTC. A dynamic QR with a new link uses two. Visits and downloads are
+        resetting at midnight UTC. A dynamic QR with a new link uses two creations, or one QR on Business Pro. Visits and downloads are
         free.
       </p>
       {steps.map(([title, body, label, path], i) => (

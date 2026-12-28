@@ -10,8 +10,8 @@ const {
     issuer: { type: 'string', default: 'operator' },
   },
 });
-if (!['go', 'pro'].includes(plan) || !['1', '3', '6', '12'].includes(months)) {
-  throw Error('Usage: npm run issue-code -- --plan go|pro --months 1|3|6|12 --issuer name');
+if (!['go', 'pro','starter','business'].includes(plan) || !['1', '3', '6', '12'].includes(months)) {
+  throw Error('Usage: npm run issue-code -- --plan go|pro|starter|business --months 1|3|6|12 --issuer name');
 }
 const code =
   'MIYO-' + crypto.randomBytes(20).toString('hex').toUpperCase().match(/.{5}/g).join('-');

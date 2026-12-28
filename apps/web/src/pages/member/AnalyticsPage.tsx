@@ -126,7 +126,7 @@ export function Traffic({ summary = false }: { summary?: boolean }) {
         </p>
       ) : (
         <Link className="block text-sm underline" to="/plans">
-          Compare weekly click growth with Go or Pro
+          Compare weekly click growth with a paid plan
         </Link>
       )}
       {!summary && (

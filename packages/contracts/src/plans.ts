@@ -9,15 +9,21 @@ export const INDIVIDUAL = [
 
 export const BUSINESS = [
   {
-    name: 'Business',
-    price: 'NPR 2,990',
-    audience: 'For growing organizations',
-    features: ['Unlimited links', 'Custom domains', 'Smart links & A/B', 'Miyo AI & Teams'],
+    id: 'starter',
+    name: 'Business Starter',
+    prices: [1590, 4590, 8990, 15990],
+    daily: 1500,
+    monthly: 10000,
+    seats: 15,
   },
   {
-    name: 'Enterprise',
-    price: 'Custom',
-    audience: 'For universities & agencies',
-    features: ['Dedicated SLA', 'Full REST API', 'Advanced RBAC', 'Priority support'],
+    id: 'business',
+    name: 'Business Pro',
+    prices: [2590, 7590, 14990, 25990],
+    daily: 1500,
+    monthly: 10000,
+    seats: 25,
   },
 ] as const;
+export const ACTIVE_PLANS = [...INDIVIDUAL, ...BUSINESS];
+export const isBusiness = (id?: string) => BUSINESS.some((plan) => plan.id === id);

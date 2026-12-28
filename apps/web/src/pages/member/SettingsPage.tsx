@@ -79,7 +79,7 @@ export function SettingsPage() {
           <h2 className="text-[18px] font-semibold">Plan & allowance</h2>
           <AllowancePill entitlement={entitlement} />
         </div>
-        {entitlement && <p>{entitlement.inherited && 'Team plan · '}{entitlement.remainingDay} of {entitlement.sharedLimit} left today{entitlement.planId==='free'?' on this IP':''} · {entitlement.remainingMonth} of {entitlement.monthlyLimit} left this month</p>}
+        {entitlement && <p>{entitlement.inherited && 'Team plan · '}{entitlement.unlimitedLinks && 'Unlimited links · QR codes · '}{entitlement.remainingDay} of {entitlement.sharedLimit} left today{entitlement.planId==='free'?' on this IP':''} · {entitlement.remainingMonth} of {entitlement.monthlyLimit} left this month</p>}
         {entitlement && (
           <p className="text-[14px] text-[var(--color-text-secondary)] m-0">
             {entitlement.expiresAtUtc

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { INDIVIDUAL, TERMS } from '@miyo/contracts';
+import { ACTIVE_PLANS, TERMS } from '@miyo/contracts';
 import { Dialog } from '../../components/Dialog';
 import { Skeleton } from '../../components/Skeleton';
 import { supabase } from '../../shared/supabase';
@@ -196,7 +196,9 @@ function AccountDialog({
   owner: () => void;
   saved: (message: string) => void;
 }) {
-  const [plan, setPlan] = useState(user.plan === 'Pro' ? 'pro' : 'go');
+  const [plan, setPlan] = useState(
+    String(ACTIVE_PLANS.find((p) => p.name === user.plan && p.id !== 'free')?.id ?? 'go'),
+  );
   const [months, setMonths] = useState(1);
   const [review, setReview] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -205,7 +207,7 @@ function AccountDialog({
     if (!busy) close();
   }, [busy, close]);
   const member = user.ownerId !== user.id;
-  const next = INDIVIDUAL.find((p) => p.id === plan)!;
+  const next = ACTIVE_PLANS.find((p) => p.id === plan)!;
   const revoke = plan === 'free';
   const extend = next.name === user.plan;
   const action = revoke ? 'Revoke subscription' : (extend ? 'Extend ' : 'Assign ') + next.name;
@@ -264,8 +266,9 @@ function AccountDialog({
               <p>This replaces the current term. Unused time will be lost.</p>
             )}
             <p>
-              Usage stays recorded. The new limits are {next.daily} daily{revoke ? ' per IP' : ''}{' '}
-              and {next.monthly} monthly.
+              Usage stays recorded.{' '}
+              {next.id === 'business' ? 'Links are unlimited. QR limits are' : 'The new limits are'}{' '}
+              {next.daily} daily{revoke ? ' per IP' : ''} and {next.monthly} monthly.
             </p>
             {user.team && (
               <p>
@@ -290,7 +293,11 @@ function AccountDialog({
               <p>
                 {user.plan === 'Free'
                   ? '25 per IP daily'
-                  : user.poolToday + ' / ' + user.dailyLimit + ' today'}{' '}
+                  : (user.plan === 'Business Pro' ? 'QR codes · ' : '') +
+                    user.poolToday +
+                    ' / ' +
+                    user.dailyLimit +
+                    ' today'}{' '}
                 · {user.poolMonth} / {user.monthlyLimit} monthly
               </p>
             </div>
@@ -325,8 +332,11 @@ function AccountDialog({
                     value={plan}
                     onChange={(e) => setPlan(e.target.value)}
                   >
-                    <option value="go">Go</option>
-                    <option value="pro">Pro</option>
+                    {ACTIVE_PLANS.filter((p) => p.id !== 'free').map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
                     {user.subscription && <option value="free">Free (revoke)</option>}
                   </select>
                 </label>

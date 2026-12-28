@@ -1,4 +1,5 @@
 import { TeamInbox } from './shared/teamInbox';
+import { CampaignsPage } from './pages/member/CampaignsPage';
 import { TeamsPage } from './pages/member/TeamsPage';
 import { AdminPage } from './pages/member/AdminPage';
 import { AnalyticsPage } from './pages/member/AnalyticsPage';
@@ -65,6 +66,7 @@ export function App() {
             <Route path="/app" element={<MemberLayout />}>
               <Route index element={<OverviewPage />} />
               <Route path="admin" element={<AdminPage />} />
+              <Route path="campaigns" element={<CampaignsPage/>}/>
               <Route path="teams" element={<TeamsPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="links" element={<LinksPage />} />

@@ -1,3 +1,4 @@
+import { isBusiness } from '@miyo/contracts';
 import { TeamDot } from '../shared/teamInbox';
 import { useState } from 'react';
 import { Navigate, NavLink, Outlet } from 'react-router-dom';
@@ -7,8 +8,8 @@ import { Header } from './Header';
 import { memberNavigation } from './navigation';
 import { useAuth } from '../shared/auth';
 export function MemberLayout() {
-  const { isAuthenticated, user } = useAuth();
-  const navigation = memberNavigation(user?.isAdmin);
+  const { isAuthenticated, user, entitlement } = useAuth();
+  const navigation = memberNavigation(user?.isAdmin,isBusiness(entitlement?.planId));
   const [collapsed, setCollapsed] = useState(false);
   if (!isAuthenticated) {
     return (

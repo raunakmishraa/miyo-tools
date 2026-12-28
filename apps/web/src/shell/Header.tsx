@@ -1,3 +1,4 @@
+import { isBusiness } from '@miyo/contracts';
 import { TeamDot } from '../shared/teamInbox';
 import { useLayoutEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -174,7 +175,7 @@ export function Header() {
                         <AllowancePill entitlement={entitlement} />
                       </div>
                     </div>
-                    {memberNavigation(user?.isAdmin)
+                    {memberNavigation(user?.isAdmin,isBusiness(entitlement?.planId))
                       .filter(
                         (item) =>
                           !['/app', '/app/analytics', '/app/settings', '/help/how-to-use'].includes(

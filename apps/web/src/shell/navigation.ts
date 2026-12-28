@@ -1,5 +1,6 @@
 import {
   ChartLine,
+  Megaphone,
   CircleHelp,
   Users,
   LayoutDashboard,
@@ -17,8 +18,11 @@ const MEMBER_NAV = [
   { to: '/app/settings', label: 'Settings', icon: Settings, end: false },
 ];
 
-export function memberNavigation(admin = false) {
-  return admin
-    ? [...MEMBER_NAV, { to: '/app/admin', label: 'Admin', icon: LayoutDashboard, end: true }]
+export function memberNavigation(admin = false, business = false) {
+  const items = business
+    ? [...MEMBER_NAV, { to: '/app/campaigns', label: 'Campaigns', icon: Megaphone, end: false }]
     : MEMBER_NAV;
+  return admin
+    ? [...items, { to: '/app/admin', label: 'Admin', icon: LayoutDashboard, end: true }]
+    : items;
 }

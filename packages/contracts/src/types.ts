@@ -1,6 +1,6 @@
 export type ToolId = 'url-shortener' | 'qr-generator';
 
-export type PlanId = 'free' | 'go' | 'pro' | 'business' | 'enterprise';
+export type PlanId = 'free' | 'go' | 'pro' | 'starter' | 'business' | 'enterprise';
 
 export type LinkStatus = 'active' | 'paused' | 'archived' | 'blocked' | 'deleted';
 
@@ -112,7 +112,8 @@ export interface QrRecipe {
   foregroundPresetId: string;
   backgroundColor: string;
   marginModules: 4;
-  errorCorrectionLevel: 'M';
+  errorCorrectionLevel: 'M'|'H';
+  logo?: string;
   libraryName: 'qrcode';
   libraryVersion: string;
 }

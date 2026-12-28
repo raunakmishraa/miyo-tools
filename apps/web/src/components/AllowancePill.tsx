@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 export function formatAllowanceLabel(ent: EntitlementSummary | null): string {
   if (!ent) return 'Free · 25/day';
-  return `${ent.planName} · ${ent.remainingShared ?? 0} left`;
+  return `${ent.planName} · ${ent.remainingShared ?? 0} ${ent.unlimitedLinks?'QR codes ':''}left`;
 }
 
 export function AllowancePill({
