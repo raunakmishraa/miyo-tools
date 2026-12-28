@@ -195,7 +195,7 @@ export function LinkDetailPage() {
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         title="Delete short link?"
-        description="Redirects stop immediately and this code cannot be reused."
+        description="Anyone can claim this alias after deletion. Previously shared URLs could then open their destination."
       >
         <div className="space-y-4">
           <p className="text-[14px] text-[var(--color-text-secondary)]">

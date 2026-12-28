@@ -63,7 +63,8 @@ function neutralPage(
 export async function handleRedirect(
   request: Request,
   env: Env,
-  rawCode: string
+  rawCode: string,
+  ctx: ExecutionContext
 ): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response('Method Not Allowed', {
@@ -93,28 +94,15 @@ export async function handleRedirect(
   }
 
   try {
-    const endpoint = new URL('/rest/v1/rpc/miyo_resolve', env.SUPABASE_URL);
-    endpoint.searchParams.set('short_code',code);
-
-    const headers = { apikey: env.SUPABASE_PUBLISHABLE_KEY, Accept: 'application/json' };
-    const resolve = () => fetch(endpoint, { headers });
-    const count = request.method === 'GET' && !/prefetch/i.test(
-      request.headers.get('sec-purpose') || request.headers.get('purpose') || ''
-    );
-    // Count and resolve in one round trip. Never retry a counting request.
-    let res: Response;
-    if (count) {
-      const visit = new URL('/rest/v1/rpc/miyo_visit', env.SUPABASE_URL);
-      const result = await fetch(visit, {
+    const apikey = env.SUPABASE_PUBLISHABLE_KEY;
+    const rpc = (name: string, body: object) =>
+      fetch(new URL('/rest/v1/rpc/' + name, env.SUPABASE_URL), {
         method: 'POST',
-        headers: {...headers, 'Content-Type':'application/json'},
-        body: JSON.stringify({short_code:code, qr_source:new URL(request.url).searchParams.get('qr')}),
-      }).catch(()=>null);
-      res = result?.ok ? result : await resolve();
-    } else {
-      res = await resolve();
-    }
-
+        headers: { apikey, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    const qr_source = new URL(request.url).searchParams.get('qr');
+    const res = await rpc('miyo_lookup', { short_code: code, qr_source });
     if (!res.ok) {
       return neutralPage(
         503,
@@ -125,6 +113,7 @@ export async function handleRedirect(
     }
 
     const rows = (await res.json()) as Array<{
+      link_id: string;
       status: string;
       destination: string | null;
     }>;
@@ -154,6 +143,14 @@ export async function handleRedirect(
         'This link is currently unavailable. If you believe this is unsafe, please report it.',
         code
       );
+    }
+
+    if (request.method === 'GET' && !/prefetch/i.test(
+      request.headers.get('sec-purpose') || request.headers.get('purpose') || ''
+    )) {
+      ctx.waitUntil(rpc('miyo_count_visit', { target_id: row.link_id, qr_source })
+        .then(result => { if (!result.ok) console.warn('Visit count failed', result.status); })
+        .catch(() => console.warn('Visit count unavailable')));
     }
 
     return new Response(null, {

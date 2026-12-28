@@ -1,3 +1,4 @@
+import { useToolsMenu } from './useToolsMenu';
 import {Footer} from './Footer';
 import {ChartLine, CircleHelp} from 'lucide-react';
 import { MobileActions, useCloseMobileMenu } from './MobileActions';
@@ -32,12 +33,15 @@ const MEMBER_NAV = [
 
 export function MemberLayout() {
   const { isAuthenticated, user, entitlement, signOut } = useAuth();
+  const navigation = user?.isAdmin
+    ? [...MEMBER_NAV, { to: '/app/admin', label: 'Admin', icon: LayoutDashboard, end: true }]
+    : MEMBER_NAV;
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   useCloseMobileMenu(setMobileOpen);
-  const [toolsOpen, setToolsOpen] = useState(false);
+  const { toolsOpen, setToolsOpen, toolsRef } = useToolsMenu();
   const [profileOpen, setProfileOpen] = useState(false);
 
   if (!isAuthenticated) {
@@ -68,7 +72,7 @@ export function MemberLayout() {
             </Link>
 
             {/* Tool Switcher */}
-            <div className="relative hidden md:block">
+            <div ref={toolsRef} className="relative hidden md:block">
               <button
                 type="button"
                 onClick={() => {
@@ -85,7 +89,7 @@ export function MemberLayout() {
               </button>
               {toolsOpen && (
                 <>
-                  <div className="fixed inset-0 z-10" onClick={() => setToolsOpen(false)} />
+
                   <div
                     role="menu"
                     className="absolute left-0 mt-1 w-[240px] rounded-[14px] border border-[var(--color-divider)] bg-[var(--color-surface)] p-2 z-20"
@@ -254,8 +258,21 @@ export function MemberLayout() {
             collapsed ? 'w-[68px]' : 'w-[208px] lg:w-[240px]'
           }`}
         >
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="miyo-btn-ghost justify-center self-end mb-2 w-11"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-[18px] h-[18px]" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="w-[18px] h-[18px]" aria-hidden="true" />
+            )}
+          </button>
           <nav className="space-y-1 flex-1">
-            {MEMBER_NAV.map(({ to, label, icon: Icon, end }) => (
+            {navigation.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -278,21 +295,6 @@ export function MemberLayout() {
             ))}
           </nav>
 
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="miyo-btn-ghost justify-center mt-2"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="w-[18px] h-[18px]" aria-hidden="true" />
-            ) : (
-              <>
-                <PanelLeftClose className="w-[18px] h-[18px]" aria-hidden="true" />
-                <span className="text-[13px]">Collapse</span>
-              </>
-            )}
-          </button>
         </aside>
 
         {/* Mobile drawer */}
@@ -319,7 +321,7 @@ export function MemberLayout() {
                 <AllowancePill entitlement={entitlement} />
               </div>
               <nav className="space-y-1 flex-1">
-                {MEMBER_NAV.filter(({to}) => to !== "/app/settings").map(({ to, label, icon: Icon, end }) => (
+                {navigation.filter(({to}) => to !== "/app/settings").map(({ to, label, icon: Icon, end }) => (
                   <NavLink
                     key={to}
                     to={to}
@@ -351,7 +353,7 @@ export function MemberLayout() {
           <Outlet />
         </main>
       </div>
-      <Footer/>
+      <Footer workspace />
     </div>
   );
 }

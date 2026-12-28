@@ -346,7 +346,7 @@ export function LinksPage() {
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         title="Delete short link?"
-        description="This permanently stops redirects (HTTP 410) and reserves the code so it cannot be reused."
+        description="Anyone can claim this alias after deletion. Previously shared URLs could then open their destination."
       >
         <div className="space-y-4">
           {deleteTarget && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { supabase } from '../shared/supabase';
+import { projectUrl, publishableKey } from '../shared/supabase';
 
 export function RedirectResolverPage() {
   const { code = '' } = useParams();
@@ -10,24 +10,27 @@ export function RedirectResolverPage() {
     let live = true;
     // Delay until the route commits so React StrictMode does not double count.
     const timer = window.setTimeout(async () => {
-      const visit = await supabase.rpc('miyo_visit', {
-        short_code: code,
-        qr_source: new URLSearchParams(location.search).get('qr'),
-      });
-      const { data, error } = visit.error
-        ? await supabase.rpc('miyo_resolve', { short_code: code })
-        : visit;
+      const qr_source = new URLSearchParams(location.search).get('qr');
+      const rpc = (name: string, body: object, keepalive = false) =>
+        fetch(new URL('/rest/v1/rpc/' + name, projectUrl), {
+          method: 'POST', keepalive,
+          headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      const data = await rpc('miyo_lookup', { short_code: code, qr_source })
+        .then(res => res.ok ? res.json() : null).catch(() => null);
       if (!live) return;
       const row = data?.[0];
-      if (error) setState('unavailable');
+      if (!data) setState('unavailable');
       else if (!row) setState('missing');
       else if (
         row.status === 'active' &&
         /^https?:\/\//i.test(row.destination) &&
         new URL(row.destination).hostname !== location.hostname
-      )
+      ) {
+        void rpc('miyo_count_visit', { target_id: row.link_id, qr_source }, true).catch(() => {});
         window.location.replace(row.destination);
-      else setState(row.status === 'deleted' ? 'deleted' : 'unavailable');
+      } else setState(row.status === 'deleted' ? 'deleted' : 'unavailable');
     });
     return () => {
       live = false;

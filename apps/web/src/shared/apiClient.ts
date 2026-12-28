@@ -81,7 +81,7 @@ async function sync(
   if (data.replay) throw Error('Already saved. Refresh your workspace to see the result.');
   if (data.userId !== user.id) throw Error('Account changed. Reload to continue.');
   snapshot = {
-    sessionUser: { ...user, workspaceId: data.workspace },
+    sessionUser: { ...user, workspaceId: data.workspace, isAdmin: data.isAdmin === true },
     links: data.links.map(camel),
     qrCodes: data.qr.map(camel),
     entitlement: data.entitlement,
@@ -158,7 +158,7 @@ function toLinkRecord(db: Workspace, link: StoredLink): ShortLinkRecord {
 }
 
 function toQrRecord(db: Workspace, qr: StoredQr): QrCodeRecord {
-  const linked = qr.linkedLinkId ? db.links.find((l) => l.id === qr.linkedLinkId) : undefined;
+  const linked = qr.linkedLinkId ? db.links.find((l) => l.status !== 'deleted' && l.id === qr.linkedLinkId) : undefined;
   const payload =
     qr.mode === 'static' ? (qr.staticPayload ?? '') : linked ? `${origin()}/${linked.code}?qr=${qr.id}` : '';
   return {
@@ -213,7 +213,7 @@ async function sha256Hex(value: string): Promise<string> {
 
 function allocateUniqueCode(db: Workspace, customAlias?: string): string {
   if (customAlias) {
-    const taken = db.links.some((l) => l.code === customAlias);
+    const taken = db.links.some((l) => l.status !== 'deleted' && l.code === customAlias);
     if (taken) {
       throwErr(409, 'ALIAS_TAKEN', 'That custom alias is already taken. Try a different alias.', {
         customAlias: 'This alias is already in use. Choose another.',
@@ -433,7 +433,7 @@ export const workspaceApi = {
     const target = db.links.find((l) => l.id === id && l.status !== 'deleted');
     if (!target) throwErr(404, 'NOT_FOUND', 'Link not found.');
     const affectedQrCount = db.qrCodes.filter((q) => q.linkedLinkId === target.id).length;
-    // Retain non-reusable code tombstone; clear destination
+    // Keep the record for history and release its alias
     target.status = 'deleted';
     target.destination = '';
     target.archivedAt = null;

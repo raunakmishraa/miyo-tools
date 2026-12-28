@@ -1,3 +1,4 @@
+import { Skeleton } from '../../components/Skeleton';
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
@@ -49,7 +50,7 @@ export function Traffic({ summary = false }: { summary?: boolean }) {
         </button>
       </p>
     );
-  if (!state || state.owner !== user?.id) return <p role="status">Loading analytics…</p>;
+  if (!state || state.owner !== user?.id) return <Skeleton compact={summary} />;
   const rows = selected ? state.rows.filter((r) => r.id === selected) : state.rows;
   const total = (key: 'clicks' | 'scans' | 'current' | 'previous') =>
     rows.reduce((s, r) => s + r[key], 0);

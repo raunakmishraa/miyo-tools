@@ -1,6 +1,7 @@
+import { AdminPage } from './pages/member/AdminPage';
 import { AnalyticsPage } from './pages/member/AnalyticsPage';
 import { HowToPage } from './pages/HowToPage';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from './shared/theme';
 import { AuthProvider } from './shared/auth';
 import { PublicLayout } from './shell/PublicLayout';
@@ -27,12 +28,11 @@ import { SettingsPage } from './pages/member/SettingsPage';
 export function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/:code" element={<RedirectResolverPage />} />
-            <Route path="/r/:code" element={<RedirectResolverPage />} />
-
+      <BrowserRouter>
+        <Routes>
+          <Route path="/:code" element={<RedirectResolverPage />} />
+          <Route path="/r/:code" element={<RedirectResolverPage />} />
+          <Route element={<AuthProvider><Outlet /></AuthProvider>}>
             {/* Auth routes */}
             <Route path="/sign-in" element={<SignInPage />} />
             <Route path="/auth/callback" element={<SignInPage />} />
@@ -54,6 +54,7 @@ export function App() {
             {/* Member workspace */}
             <Route path="/app" element={<MemberLayout />}>
               <Route index element={<OverviewPage />} />
+              <Route path="admin" element={<AdminPage />} />
               <Route path="analytics" element={<AnalyticsPage/>}/>
               <Route path="links" element={<LinksPage />} />
               <Route path="links/:id" element={<LinkDetailPage />} />
@@ -61,9 +62,9 @@ export function App() {
               <Route path="qr/:id" element={<QrDetailPage />} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
+          </Route>
+        </Routes>
+      </BrowserRouter>
     </ThemeProvider>
   );
 }

@@ -1,3 +1,4 @@
+import { Skeleton } from '../components/Skeleton';
 import React, { createContext, useCallback, useContext, useMemo, useEffect, useState } from 'react';
 import type { EntitlementSummary, MeResponse, UserProfile } from '@miyo/contracts';
 import { workspaceApi } from './apiClient';
@@ -127,9 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       {ready ? (
         children
       ) : (
-        <p role="status" className="p-8">
-          Checking session…
-        </p>
+        <Skeleton shell />
       )}
       <SignInModal
         open={modalOpen}

@@ -170,11 +170,11 @@ export function QrDetailPage() {
               <button type="submit" className="miyo-btn-primary">
                 Save title
               </button>
-              <button type="button" onClick={handleCopy} className="miyo-btn-secondary">
+              <button type="button" disabled={!qr.payload} onClick={handleCopy} className="miyo-btn-secondary">
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 {copied ? 'Copied' : 'Copy URL'}
               </button>
-              {qr.linkedLinkId && (
+              {qr.payload && qr.linkedLinkId && (
                 <Link
                   to={`/app/links/${qr.linkedLinkId}`}
                   className="miyo-btn-secondary no-underline"

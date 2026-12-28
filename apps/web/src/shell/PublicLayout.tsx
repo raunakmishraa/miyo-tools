@@ -1,3 +1,4 @@
+import { useToolsMenu } from './useToolsMenu';
 import {Footer} from './Footer';
 import { MobileActions, useCloseMobileMenu } from './MobileActions';
 import { useState } from 'react';
@@ -11,7 +12,7 @@ import { useAuth } from '../shared/auth';
 export function PublicLayout() {
   const { isAuthenticated, promptSignIn } = useAuth();
   const navigate = useNavigate();
-  const [toolsOpen, setToolsOpen] = useState(false);
+  const { toolsOpen, setToolsOpen, toolsRef } = useToolsMenu();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   useCloseMobileMenu(setMobileMenuOpen);
 
@@ -29,7 +30,7 @@ export function PublicLayout() {
             </Link>
 
             <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
-              <div className="relative">
+              <div ref={toolsRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setToolsOpen((o) => !o)}
@@ -42,11 +43,7 @@ export function PublicLayout() {
                 </button>
                 {toolsOpen && (
                   <>
-                    <div
-                      className="fixed inset-0 z-10"
-                      onClick={() => setToolsOpen(false)}
-                      aria-hidden="true"
-                    />
+
                     <div
                       role="menu"
                       className="absolute left-0 mt-1 w-[260px] rounded-[14px] border border-[var(--color-divider)] bg-[var(--color-surface)] p-2 z-20"

@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { BrandLogo } from '../components/BrandLogo';
-export function Footer() {
+export function Footer({ workspace = false } = {}) {
   return (
-    <footer className="border-t border-[var(--color-divider)] bg-[var(--color-surface)] mt-12">
+    <footer className={`border-t border-[var(--color-divider)] bg-[var(--color-surface)] ${workspace ? "" : "mt-12"}`}>
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 py-10">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>

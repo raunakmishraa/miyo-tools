@@ -71,6 +71,7 @@ export interface UserProfile {
   createdAt: string;
   lastAuthAt: string;
   authMode: 'supabase';
+  isAdmin?: boolean;
 }
 
 export interface MeResponse {

@@ -28,6 +28,10 @@ Sign in with email and password or Google. New users can create an account and c
 
 ## Analytics
 
-Apply migration 0005 before deploying the web app and Worker together. The Worker resolves active GET requests through miyo_visit, with read-only fallback on failure. HEAD and explicit prefetch requests use miyo_resolve. Run supabase/tests/analytics.sql to check counting and isolation in a rollback-only transaction.
+Apply migrations through 0007 before deploying the web app and Worker together. The Worker performs one indexed lookup per request, then hands off counting to waitUntil. HEAD and explicit prefetch requests skip counting. No destination cache can outlive a pause or deletion. Static hosting uses a best-effort keepalive request for counting. Run supabase/tests/redirects_and_admin.sql in the SQL editor to verify access and reuse with rollback-only fixtures.
+
+Deleting a link frees the alias immediately, including when an administrator sets its status to deleted in Supabase. Old plain URLs can open the next owner's destination. QR markers tied to a retained recipe for a different link are rejected.
+
+The dashboard at /app/admin accepts the Supabase Auth app_metadata.role value admin or a verified Google identity whose primary email matches a row in private.admin_google_accounts. Assign this only through trusted server-side administration to a verified account, then sign in again. The database checks the current role and suspension on every request. User-editable metadata cannot grant access.
 
 Open /app/analytics to filter by alias. Totals cover retained links from the start of collection. Growth compares clicks on the last seven UTC dates including today with the preceding seven. Newly rendered dynamic QR codes carry a qr query parameter identifying their saved recipe. Visits to that URL are counted as scans instead of clicks while the recipe exists. Old printed codes without a marker and shared plain links count as clicks. These are request counts, not unique people or verified camera events. Static QR codes go straight to their destinations. No visitor identifiers are stored by analytics.

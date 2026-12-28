@@ -5,17 +5,17 @@ import { handleApi } from './api/handler.ts';
 import { applySecurityHeaders, errorResponse } from './security/headers.ts';
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
     const requestId = crypto.randomUUID();
 
     const alias = rootAlias(pathname);
-    if (alias) return handleRedirect(request, env, alias);
+    if (alias) return handleRedirect(request, env, alias, ctx);
     // Keep existing printed QR codes and shared links usable.
     if (pathname.startsWith('/r/')) {
       const code = pathname.slice(3);
-      return handleRedirect(request, env, code);
+      return handleRedirect(request, env, code, ctx);
     }
 
     // 2. Same-origin API endpoints (/api/v1/*)
