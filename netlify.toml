@@ -5,6 +5,8 @@
 
 [build.environment]
   NODE_VERSION = "24"
+  # The public Supabase project URL is required by the browser and CSP.
+  SECRETS_SCAN_OMIT_KEYS = "SUPABASE_URL"
 
 # Keep static assets and nested SPA routes off the redirect path.
 [[edge_functions]]
