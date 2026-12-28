@@ -6,11 +6,13 @@ Release 1 ships exactly two tools:
 - **URL Shortener** (`/tools/url-shortener`)
 - **QR Generator** (`/tools/qr-generator`)
 
+Deploy one site from the repository root with [Netlify](docs/DEPLOYMENT.md). Use Node 24.
+
 ## Structure
 
-- `packages/contracts/` — Shared TypeScript types, strict URL/alias validation, Base62 code generator, reserved words, plan definitions, and QR contrast checks.
-- `apps/web/` — React 19 + TypeScript + Vite + Tailwind CSS v4 frontend with self-hosted Inter Variable, theme-aware attached Miyo logo variants, local QR encoder (`qrcode` 1.5.4) + independent byte decoder (`jsqr` 1.4.0).
-- `apps/worker/` — Cloudflare Worker handling `/{code}` and legacy `/r/{code}` fast public redirects, health checks, security headers, and static asset fallback.
+- `contracts/` — Shared TypeScript types, strict URL/alias validation, Base62 code generator, reserved words, plan definitions, and QR contrast checks.
+- `src/` — React 19 + TypeScript + Vite + Tailwind CSS v4 frontend with self-hosted Inter Variable, theme-aware attached Miyo logo variants, local QR encoder (`qrcode` 1.5.4) + independent byte decoder (`jsqr` 1.4.0).
+- `netlify/edge-functions/routes.ts` — Netlify Edge Function handling `/{code}` and legacy `/r/{code}` fast public redirects, health checks, and analytics. The root `netlify.toml` configures headers and the SPA fallback.
 - `supabase/` — PostgreSQL migrations, RLS policies, atomic RPCs, plan seed, and SQL test checklist.
 - `scripts/issue-code.mjs` — Audited operator script to generate 160-bit one-time activation codes (outputs SHA-256 digest SQL only).
 
@@ -28,7 +30,7 @@ Sign in with email and password or Google. New users can create an account and c
 
 ## Analytics
 
-Apply migrations through 0011 before deploying the web app and Worker together. The Worker performs one indexed lookup per request, then hands off counting to waitUntil. HEAD and explicit prefetch requests skip counting. No destination cache can outlive a pause or deletion. Static hosting uses a best-effort keepalive request for counting. Run supabase/tests/redirects_and_admin.sql in the SQL editor to verify access and reuse with rollback-only fixtures.
+Apply migrations through 0012 on a fresh Supabase project. The Netlify Edge Function performs one indexed lookup per request, then hands off counting to waitUntil. HEAD and explicit prefetch requests skip counting. No destination cache can outlive a pause or deletion. Static hosting uses a best-effort keepalive request for counting. Run supabase/tests/redirects_and_admin.sql in the SQL editor to verify access and reuse with rollback-only fixtures.
 
 Deleting a link frees the alias immediately, including when an administrator sets its status to deleted in Supabase. Old plain URLs can open the next owner's destination. QR markers tied to a retained recipe for a different link are rejected.
 

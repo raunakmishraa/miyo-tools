@@ -1,5 +1,0 @@
-# Public configuration (non-secret)
-PUBLIC_ORIGIN=http://localhost:5173
-SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_replace_me
-SUPPORT_CONTACT=miyo.tools@gmail.com

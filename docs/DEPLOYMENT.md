@@ -1,19 +1,24 @@
-# Deployment guide
+# Deploy Miyo Tools on Netlify Free
 
-## 1. Configure Supabase
-Follow [Supabase setup](../SUPABASE_README.md). For an existing project check migration history first. Never replay the initial schema over an initialized database.
+One Git repository builds one site. Netlify serves the React app, bundles the redirect Edge Function and handles deep links. Shared TypeScript is compiled directly from source. Supabase continues to run Auth, PostgreSQL and RPCs. No Cloudflare deployment is needed.
 
-## 2. Configure Cloudflare
-Use the root wrangler.jsonc. Set PUBLIC_ORIGIN to your actual HTTPS origin. Set SUPPORT_CONTACT. Match SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY with the web build. Keep /auth/callback routed to the SPA. Neither the browser nor Worker needs a service key. Check deployed redirects, the login callback, quota enforcement and CORS before releasing.
+## Connect the site
 
-## 3. Build & Deploy
-```bash
-npm run build
-npx wrangler deploy
-```
+1. In Netlify, open the existing site’s build settings or import `raunakmishraa/miyo-tools` from GitHub. Select `main`.
+2. Clear any previous monorepo selection, including `apps/web`. Leave **Base directory** and **Package directory** empty. Remove old command and publish overrides. The root [netlify.toml](../netlify.toml) sets Node 24, `npm run build` and `dist`. Leave the Functions directory at its default. Netlify discovers `netlify/edge-functions` separately.
+3. Deploy the latest commit with a cleared build cache for the first migration. The linked Supabase project needs no environment variables. Never put database passwords, service keys or OAuth secrets into Vite variables.
+4. In Supabase **Authentication → URL Configuration**, set Site URL to the final production HTTPS origin and add the exact URL `https://YOUR-SITE.netlify.app/auth/callback` to Redirect URLs. Substitute your custom domain if applicable. Keep the Google provider callback on Supabase. See [Auth setup](../SUPABASE_README.md) for a different project.
+5. Watch both providers’ free usage limits. A hosting plan with unlimited links in the app still consumes requests, bandwidth and database resources. Keep any automatic paid recharge disabled.
 
-## 4. Issue One-Time Activation Codes (Operator Only)
-```bash
-node scripts/issue-code.mjs --plan business --days 30 --qr-limit 200 --issuer <operator-id>
-```
-Store only the printed SHA-256 digest SQL in `private.activation_codes`. Deliver the plaintext code securely outside the app once.
+## Verify
+
+Run `npm ci`, `npm test` and `npm run build` at the root. Use `npm run dev` for the UI or `npx netlify dev` to include edge routing. After deployment check the following.
+
+- GET `/api/v1/health` returns JSON with `configured: true`. This checks configuration only.
+- Refresh `/plans`, `/app/analytics` and `/tools/qr-generator` directly. Check email and Google sign-in.
+- Use `curl -I https://YOUR-SITE.netlify.app/ALIAS` with an active alias. Expect HTTP 302 with the correct Location. Repeat with `/r/ALIAS`. HEAD skips tracking. Test a browser visit and a dynamic QR scan in analytics.
+- Previously distributed URLs keep their original hostname. Keep that domain routed to this site or maintain its old redirect service.
+
+## Activation codes
+
+Run `npm run issue-code -- --plan business --months 1 --issuer ops`. Apply only the generated SQL in Supabase and share the plaintext code privately.

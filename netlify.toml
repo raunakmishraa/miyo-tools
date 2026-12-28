@@ -1,0 +1,26 @@
+[build]
+  base = "."
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# Keep static assets and nested SPA routes off the redirect path.
+[[edge_functions]]
+  function = "routes"
+  pattern = "^/([a-zA-Z0-9_-]{3,48}/?|r/[^/]+/?|api/.*)$"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://szoslqaofwqhouulpmzo.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
