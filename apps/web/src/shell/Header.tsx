@@ -13,7 +13,6 @@ import { useHeaderMenu } from './useHeaderMenu';
 const links = [
   ['/help/how-to-use', 'How to use'],
   ['/plans', 'Plans'],
-  ['/plans#activate', 'Activate'],
 ] as const;
 const row =
   'flex gap-3 items-center min-h-11 px-3 rounded-xl no-underline hover:bg-[var(--color-surface-subtle)] text-sm font-medium';
@@ -24,6 +23,12 @@ export function Header() {
   const { isAuthenticated, user, entitlement, promptSignIn, signOut } = useAuth();
   const { menu, active, toggle, close } = useHeaderMenu();
   const { pathname, hash } = useLocation();
+  const inWorkspace = pathname === '/app' || pathname.startsWith('/app/');
+  const workspaceLink = isAuthenticated && !inWorkspace && (
+    <Link className={row} to="/app" onClick={close}>
+      Workspace
+    </Link>
+  );
   useLayoutEffect(() => {
     if (!hash) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname, hash]);
@@ -38,7 +43,7 @@ export function Header() {
   });
   const common = links.map(([to, label]) => (
     <Link
-      className={row + ' aria-[current=page]:text-[var(--color-action-ink)]'}
+      className={row + ' aria-[current=page]:underline underline-offset-4'}
       key={to}
       to={to}
       aria-current={pathname + hash === to ? 'page' : undefined}
@@ -59,7 +64,7 @@ export function Header() {
     </button>
   );
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--color-divider)] bg-[var(--color-surface)] miyo-sticky">
+    <header className="site-nav sticky top-0 z-30 border-b border-[var(--color-divider)] bg-[var(--color-surface)] miyo-sticky">
       <div className="relative max-w-[1440px] mx-auto px-3 sm:px-6 h-[68px] flex items-center gap-2 xl:gap-5">
         <Link
           to="/"
@@ -79,16 +84,7 @@ export function Header() {
             {menu === 'tools' && <div className={panel + ' left-0'}>{tools}</div>}
           </div>
           {common}
-          {isAuthenticated && (
-            <>
-              <Link className={row} to="/app/analytics">
-                Analytics
-              </Link>
-              <Link className={row} to="/app">
-                Workspace
-              </Link>
-            </>
-          )}
+          {workspaceLink}
         </nav>
         <div className="ml-auto flex gap-1 xl:gap-3 items-center">
           {isAuthenticated && (
@@ -161,16 +157,22 @@ export function Header() {
                 {isAuthenticated ? (
                   <>
                     <div className="flex items-center justify-between border-t border-[var(--color-divider)] mt-2 pt-2">
-                      <Link className={row} to="/app" onClick={close}>
-                        Workspace
-                      </Link>
+                      {workspaceLink}
+                      {inWorkspace && pathname !== '/app' && (
+                        <Link className={row} to="/app" onClick={close}>
+                          Overview
+                        </Link>
+                      )}
                       <div className="sm:hidden">
                         <AllowancePill entitlement={entitlement} />
                       </div>
                     </div>
                     {memberNavigation(user?.isAdmin)
                       .filter(
-                        (item) => !['/app', '/app/settings', '/help/how-to-use'].includes(item.to),
+                        (item) =>
+                          !['/app', '/app/analytics', '/app/settings', '/help/how-to-use'].includes(
+                            item.to,
+                          ),
                       )
                       .map(({ to, label, icon: Icon }) => (
                         <Link key={to} className={row} to={to} onClick={close}>

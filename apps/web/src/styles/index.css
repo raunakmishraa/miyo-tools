@@ -376,3 +376,19 @@
  .intro-miyo h1 {margin-top:24px}
  .intro-miyo h1 span {display:block}
 }
+
+/* Keep shared navigation labels consistent across controls, menus and links. */
+.site-nav {
+  color: #000;
+}
+
+:root.dark .site-nav {
+  color: #fff;
+  --color-brand: #047857;
+  --color-brand-hover: #065f46;
+}
+
+.site-nav :is(a, button, span, p, div),
+.site-nav button:hover:not(:disabled) {
+  color: inherit;
+}
