@@ -361,9 +361,9 @@
 
 .intro-miyo { text-align:center; padding:clamp(44px,9vh,112px) 0 42px }
 .qr-jump { display:inline-flex; align-items:center; gap:9px; min-height:44px; padding:0 19px; border-radius:30px; background:var(--color-success-bg); border:1px solid var(--color-success-border); color:var(--color-action-ink); font-size:15px; font-weight:600; text-decoration:none }
-.intro-miyo h1 {font-size:clamp(44px,6.55vw,94px); line-height:1.06; font-weight:780; letter-spacing:-.06em; margin:40px auto 14px}
+.intro-miyo h1 {font-size:clamp(2rem, 1.5rem + 2.5vw, 3.5rem); line-height:1.12; text-wrap:balance; font-weight:780; letter-spacing:-.06em; margin:40px auto 14px}
 .intro-miyo h1 span {color:var(--color-brand); white-space:nowrap}
-.intro-miyo p {font-size:clamp(18px,2vw,26px); line-height:1.5; max-width:810px; margin:auto; color:var(--color-text-secondary); text-wrap:balance}
+.intro-miyo p {font-size:clamp(1rem, 0.9375rem + 0.25vw, 1.1875rem); line-height:1.55; max-width:60ch; margin:auto; color:var(--color-text-secondary); text-wrap:balance}
 .quick-link {display:grid; grid-template-columns:minmax(0,1fr) 22% 19%; gap:14px; padding:16px; background:var(--color-surface); border:1px solid var(--color-divider); border-radius:24px}
 .quick-link input,.quick-link button {border-radius:16px; padding:0 20px; min-height:66px; font-size:clamp(16px,1.4vw,20px); min-width:0}
 .quick-link input {background:var(--color-canvas); border:1px solid var(--color-divider)}
