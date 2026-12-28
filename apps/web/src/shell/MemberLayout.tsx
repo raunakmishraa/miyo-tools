@@ -1,6 +1,6 @@
 import { useToolsMenu } from './useToolsMenu';
 import {Footer} from './Footer';
-import {ChartLine, CircleHelp} from 'lucide-react';
+import {ChartLine, CircleHelp, Users} from 'lucide-react';
 import { MobileActions, useCloseMobileMenu } from './MobileActions';
 import { useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
@@ -27,6 +27,7 @@ const MEMBER_NAV = [
   { to: '/app/links', label: 'My links', icon: Link2, end: false },
   { to: '/app/qr', label: 'My QR codes', icon: QrCode, end: false },
   { to: '/app/analytics', label:'Analytics',icon:ChartLine,end:false },
+  { to: '/app/teams', label: 'Teams', icon: Users, end: false },
   { to: '/help/how-to-use', label:'How to use',icon:CircleHelp,end:false },
   { to: '/app/settings', label: 'Settings', icon: Settings, end: false },
 ];
@@ -45,7 +46,7 @@ export function MemberLayout() {
   const [profileOpen, setProfileOpen] = useState(false);
 
   if (!isAuthenticated) {
-    return <Navigate to="/sign-in?returnTo=/app" replace />;
+    return <Navigate to={location.pathname === "/app/teams" ? "/sign-in?returnTo=/app/teams" : "/sign-in?returnTo=/app"} replace />;
   }
 
   return (

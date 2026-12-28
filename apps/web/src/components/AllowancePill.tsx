@@ -3,19 +3,7 @@ import { formatLocalResetTime } from '@miyo/contracts';
 import { Link } from 'react-router-dom';
 
 export function formatAllowanceLabel(ent: EntitlementSummary | null): string {
-  if (!ent) return 'Free · 5/day';
-  if (ent.unlimitedLinks) {
-    if (ent.qrLimit !== null && ent.remainingQr !== null) {
-      return `${ent.planName} · Unlimited links · ${ent.remainingQr} QR left`;
-    }
-    return `${ent.planName} · Unlimited links`;
-  }
-  if (ent.scope === 'account_term' && ent.remainingLinks !== null) {
-    if (ent.qrLimit !== null && ent.remainingQr !== null) {
-      return `${ent.planName} · ${ent.remainingLinks} links · ${ent.remainingQr} QR left`;
-    }
-    return `${ent.planName} · ${ent.remainingLinks} links left`;
-  }
+  if (!ent) return 'Free · 25/day';
   return `${ent.planName} · ${ent.remainingShared ?? 0} left`;
 }
 
@@ -26,10 +14,7 @@ export function AllowancePill({
   entitlement: EntitlementSummary | null;
   showReset?: boolean;
 }) {
-  const isLow =
-    entitlement &&
-    entitlement.scope === 'ip_utc_day' &&
-    (entitlement.remainingShared ?? 0) <= 1;
+  const isLow = entitlement && (entitlement.remainingShared ?? 0) <= 1;
 
   return (
     <div className="inline-flex flex-wrap items-center gap-2">
@@ -52,7 +37,8 @@ export function AllowancePill({
       </Link>
       {showReset && entitlement && (
         <span className="text-[13px] text-[var(--color-text-secondary)]">
-          Resets 00:00 UTC ({formatLocalResetTime(entitlement.resetsAtUtc)})
+          {entitlement.remainingMonth} left this month · Daily reset 00:00 UTC (
+          {formatLocalResetTime(entitlement.resetsAtUtc)})
         </span>
       )}
     </div>

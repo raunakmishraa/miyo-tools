@@ -128,7 +128,7 @@ export function PrivacyPage() {
           </h2>
           <p>
             Supabase account ID, display name, email, saved short link destinations and titles,
-            QR code rendering recipes (not image blobs), plan entitlements, and abuse reports.
+            Team names and invite addresses, QR code rendering recipes (not image blobs), plan entitlements, and abuse reports.
           </p>
         </section>
         <section>

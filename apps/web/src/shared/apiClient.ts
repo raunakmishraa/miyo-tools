@@ -71,6 +71,9 @@ async function sync(
   if (!valid()) throw Error('Your session changed. Please retry.');
   if (error) {
     if (error.code === '23505') throwErr(409, 'ALIAS_TAKEN', 'This alias is already in use.');
+    if (error.message === 'MONTHLY_QUOTA') throwErr(429, 'QUOTA_EXCEEDED', 'Monthly limit reached. It resets on the first day of the month UTC.');
+    if (error.message === 'UPGRADE_QR') throwErr(403, 'VALIDATION_ERROR', 'Custom or dynamic QR codes require Go or Pro.');
+    if (error.message === 'TEAM_MEMBER') throwErr(409, 'ACTIVE_TERM_EXISTS', 'Your team owner manages this plan. Leave the team to activate a personal code.');
     if (error.message === 'QUOTA') throwErr(429, 'QUOTA_EXCEEDED', 'Daily limit reached.');
     if (error.message === 'INVALID_CODE')
       throwErr(422, 'INVALID_CODE', 'This code is invalid or already used.');

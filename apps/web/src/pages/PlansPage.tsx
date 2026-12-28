@@ -54,12 +54,12 @@ export function PlansPage() {
             Plans
           </h1>
           <p className="mt-2 text-[15px] text-[var(--color-text-secondary)]">
-            Resets at <strong>00:00 UTC</strong> ({formatLocalResetTime(resetIso)} local).
+            Daily limits reset at <strong>00:00 UTC</strong> ({formatLocalResetTime(resetIso)} local). Monthly limits reset on the first of each month UTC.
           </p>
         </div>
       </section>
 
-      <PricingSection heading="" />
+      <PricingSection />
 
       <section id="activate" className="px-4 sm:px-6 lg:px-10 pt-4 pb-8">
         <div className="max-w-[560px] mx-auto miyo-surface rounded-[20px] p-6">
@@ -80,7 +80,7 @@ export function PlansPage() {
                 spellCheck={false}
                 aria-label="Activation code"
                 className="miyo-input font-mono uppercase"
-                placeholder="MIYO-XXXXX-XXXXX-XXXXX-XXXXX"
+                placeholder="MIYO-…"
                 value={code}
                 onChange={(e) => {
                   setCode(e.target.value);

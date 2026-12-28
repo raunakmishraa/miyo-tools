@@ -1,3 +1,4 @@
+import { TeamsPage } from './pages/member/TeamsPage';
 import { AdminPage } from './pages/member/AdminPage';
 import { AnalyticsPage } from './pages/member/AnalyticsPage';
 import { HowToPage } from './pages/HowToPage';
@@ -55,6 +56,7 @@ export function App() {
             <Route path="/app" element={<MemberLayout />}>
               <Route index element={<OverviewPage />} />
               <Route path="admin" element={<AdminPage />} />
+              <Route path="teams" element={<TeamsPage />} />
               <Route path="analytics" element={<AnalyticsPage/>}/>
               <Route path="links" element={<LinksPage />} />
               <Route path="links/:id" element={<LinkDetailPage />} />

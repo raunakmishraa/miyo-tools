@@ -46,6 +46,7 @@ test('validateCustomAlias enforces charset, length, and case-insensitive reserve
 });
 
 test('validateReturnRoute rejects external redirects', () => {
+  assert.equal(validateReturnRoute('/app/teams'), '/app/teams');
   assert.equal(validateReturnRoute('https://evil.example'), '/');
   assert.equal(validateReturnRoute('//evil.example'), '/');
   assert.equal(validateReturnRoute('/tools/qr-generator'), '/tools/qr-generator');

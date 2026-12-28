@@ -1,6 +1,6 @@
 export type ToolId = 'url-shortener' | 'qr-generator';
 
-export type PlanId = 'free' | 'starter' | 'business' | 'enterprise';
+export type PlanId = 'free' | 'go' | 'pro' | 'business' | 'enterprise';
 
 export type LinkStatus = 'active' | 'paused' | 'archived' | 'blocked' | 'deleted';
 
@@ -43,10 +43,16 @@ export const RELEASE_1_TOOLS: readonly ToolManifest[] = [
 ] as const;
 
 export interface EntitlementSummary {
+  remainingMonth: number;
+  monthlyLimit: number;
+  remainingDay: number;
+  extended: boolean;
+  teamLimit: number;
+  inherited: boolean;
   planId: PlanId;
   planName: string;
   unlimitedLinks: boolean;
-  /** Remaining shared units (Free) or QR creations (commercial plans) */
+  /** Usable creations, limited by both daily and monthly balances */
   remainingShared: number | null;
   sharedLimit: number | null;
   remainingLinks: number | null;

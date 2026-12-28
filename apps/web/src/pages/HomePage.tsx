@@ -24,7 +24,7 @@ export function HomePage() {
         </div>
       ) : (
         <div className="text-center mt-6 text-sm text-[var(--color-text-secondary)]">
-          Sign in to start. Five free creations per IP each day.{' '}
+          Sign in to start. 25 free creations per IP each day, up to 250 per month.{' '}
           <Link
             className="font-semibold text-[var(--color-action-ink)] underline"
             to="/help/how-to-use"

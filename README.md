@@ -28,10 +28,20 @@ Sign in with email and password or Google. New users can create an account and c
 
 ## Analytics
 
-Apply migrations through 0007 before deploying the web app and Worker together. The Worker performs one indexed lookup per request, then hands off counting to waitUntil. HEAD and explicit prefetch requests skip counting. No destination cache can outlive a pause or deletion. Static hosting uses a best-effort keepalive request for counting. Run supabase/tests/redirects_and_admin.sql in the SQL editor to verify access and reuse with rollback-only fixtures.
+Apply migrations through 0008 before deploying the web app and Worker together. The Worker performs one indexed lookup per request, then hands off counting to waitUntil. HEAD and explicit prefetch requests skip counting. No destination cache can outlive a pause or deletion. Static hosting uses a best-effort keepalive request for counting. Run supabase/tests/redirects_and_admin.sql in the SQL editor to verify access and reuse with rollback-only fixtures.
 
 Deleting a link frees the alias immediately, including when an administrator sets its status to deleted in Supabase. Old plain URLs can open the next owner's destination. QR markers tied to a retained recipe for a different link are rejected.
 
 The dashboard at /app/admin accepts the Supabase Auth app_metadata.role value admin or a verified Google identity whose primary email matches a row in private.admin_google_accounts. Assign this only through trusted server-side administration to a verified account, then sign in again. The database checks the current role and suspension on every request. User-editable metadata cannot grant access.
 
-Open /app/analytics to filter by alias. Totals cover retained links from the start of collection. Growth compares clicks on the last seven UTC dates including today with the preceding seven. Newly rendered dynamic QR codes carry a qr query parameter identifying their saved recipe. Visits to that URL are counted as scans instead of clicks while the recipe exists. Old printed codes without a marker and shared plain links count as clicks. These are request counts, not unique people or verified camera events. Static QR codes go straight to their destinations. No visitor identifiers are stored by analytics.
+Open /app/analytics to filter by alias. Totals cover retained links from the start of collection. On Go and Pro, growth compares clicks on the last seven UTC dates including today with the preceding seven. Newly rendered dynamic QR codes carry a qr query parameter identifying their saved recipe. Visits to that URL are counted as scans instead of clicks while the recipe exists. Old printed codes without a marker and shared plain links count as clicks. These are request counts, not unique people or verified camera events. Static QR codes go straight to their destinations. No visitor identifiers are stored by analytics.
+
+## Individual subscriptions and teams
+
+Use `npm run issue-code -- --plan go --months 3 --issuer ops` to generate a code and its SQL. Run the SQL in the Supabase editor before privately sharing the code. Go and Pro support 1, 3, 6 and 12 calendar months. Redeem on /plans or in Settings. This is manual activation without checkout or auto-renewal. Business and Enterprise are previews.
+
+Free allows 25 daily per IP and 250 per calendar month. Go allows 50 daily and 500 monthly. Pro allows 100 daily and 1,000 monthly. Days and months follow UTC. One saved link or QR uses one unit. Creating both costs two. Free allows custom aliases, standard static QR and per-link totals. Go and Pro add weekly growth, color presets and dynamic QR. Existing QR records remain downloadable.
+
+At /app/teams, each owner can create one team with 2, 4 or 7 additional people respectively. Pending invitations reserve seats for seven days. Share the Teams route with the recipient, who signs in with the matching verified address to accept. No outbound mail is required. Members keep separate data and inherit the owner's plan. Owner and members draw from the same monthly pool and paid daily pool. Free daily IP limits still apply across accounts. Leaving does not refund usage. After expiry, the earliest accepted members retain seats up to the new limit. Remaining members use Free until seats become available. Members must leave before redeeming their own plan.
+
+Run supabase/tests/rls_and_quota.sql in the SQL editor for rollback-only privilege and quota tests.

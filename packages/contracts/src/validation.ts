@@ -260,6 +260,7 @@ export function validateReturnRoute(rawRoute: string | null | undefined): string
     '/app/links',
     '/app/qr',
     '/app/settings',
+    '/app/teams',
   ];
   const pathOnly = trimmed.split('?')[0]?.split('#')[0] ?? '/';
   if (

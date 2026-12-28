@@ -71,6 +71,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => crypto.randomUUID());
 
   const submitBtnRef = useRef<HTMLButtonElement>(null);
+  const basic = !entitlement?.extended;
   const preset = getQrPreset(presetId);
 
   const managedHosts = useMemo(() => {
@@ -91,7 +92,11 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
       const list = workspaceApi.listLinks({ status: 'active', pageSize: 100 });
       setOwnedLinks(list.items);
       const paramLinkId = searchParams.get('linkId');
-      if (paramLinkId && list.items.some((l) => l.id === paramLinkId)) {
+      if (basic && paramLinkId) {
+        const link = workspaceApi.getLink(paramLinkId);
+        setDestination(link.destination);
+        setTitle(link.title);
+      } else if (!basic && paramLinkId && list.items.some((l) => l.id === paramLinkId)) {
         setMode('dynamic_existing');
         setSelectedLinkId(paramLinkId);
       } else if (!selectedLinkId && list.items[0]) {
@@ -100,18 +105,18 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
     } catch {
       setOwnedLinks([]);
     }
-  }, [isAuthenticated, searchParams]);
+  }, [isAuthenticated, searchParams, basic]);
 
   // Restore pending QR draft after sign-in without auto-submitting
   useEffect(() => {
     const draft = readPendingDraft('qr-generator');
-    if (draft && 'mode' in draft.fields) {
-      setMode(draft.fields.mode);
+    if (!searchParams.has('linkId') && draft && 'mode' in draft.fields) {
+      setMode(basic?'static':draft.fields.mode);
       setDestination(draft.fields.destination);
       setSelectedLinkId(draft.fields.selectedLinkId);
       setTitle(draft.fields.title);
       setCustomAlias(draft.fields.customAlias);
-      setPresetId(draft.fields.foregroundPresetId || DEFAULT_QR_PRESET_ID);
+      setPresetId(basic ? DEFAULT_QR_PRESET_ID : draft.fields.foregroundPresetId || DEFAULT_QR_PRESET_ID);
       setIdempotencyKey(draft.requestId);
       setRestoredNotice(true);
       if (isAuthenticated) {
@@ -134,14 +139,17 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
     };
   }, [preset.id, preset.hex]);
 
-  const remainingFree =
-    entitlement?.scope === 'ip_utc_day' ? entitlement.remainingShared ?? 0 : null;
+  const remaining =
+    entitlement?.remainingShared ?? null;
   const insufficientForDynamicNew =
     isAuthenticated &&
     mode === 'dynamic_new' &&
-    remainingFree !== null &&
-    remainingFree === 1;
+    remaining !== null &&
+    remaining === 1;
 
+  useEffect(()=>{
+    if(basic){setMode('static');setPresetId(DEFAULT_QR_PRESET_ID);}
+  },[basic]);
   const selectedLink = ownedLinks.find((l) => l.id === selectedLinkId) ?? null;
 
   const encodedHostHint = useMemo(() => {
@@ -264,6 +272,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
       <div className="composer-split">
         {/* Form first in DOM order */}
         <form onSubmit={handleSubmit} noValidate className="space-y-5 min-w-0">
+          {basic && <p className="text-sm">Free includes standard static QR codes. <a className="underline" href="/plans">Unlock dynamic codes and custom colors with Go or Pro.</a></p>}
           {/* Mode selector */}
           <fieldset className="space-y-2 border-0 p-0 m-0">
             <legend className="text-[14px] font-medium mb-2">QR code type</legend>
@@ -287,6 +296,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                 return (
                   <button
                     key={opt.id}
+                    disabled={basic && opt.id!=='static'}
                     type="button"
                     aria-pressed={active}
                     onClick={() => {
@@ -305,7 +315,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
                       {opt.label}
                     </span>
                     <span className="block text-[12px] text-[var(--color-text-secondary)] mt-0.5">
-                      {opt.sub}
+                      {basic && opt.id!=='static' ? 'Go or Pro required' : opt.sub}
                     </span>
                   </button>
                 );
@@ -320,7 +330,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
             >
               <p className="m-0">
                 Dynamic + new link requires <strong>2 creations</strong> in one transaction, and you
-                have <strong>1</strong> remaining today.
+                have <strong>1</strong> remaining.
               </p>
               <button
                 type="button"
@@ -482,7 +492,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
               Foreground color <span className="font-normal text-[var(--color-text-secondary)]">(tested ≥ 4.5:1 on white)</span>
             </legend>
             <div className="flex flex-wrap gap-2">
-              {QR_FOREGROUND_PRESETS.map((p) => {
+              {QR_FOREGROUND_PRESETS.filter(p=>!basic || p.id===DEFAULT_QR_PRESET_ID).map((p) => {
                 const active = p.id === presetId;
                 return (
                   <button
@@ -534,7 +544,7 @@ export function QrGeneratorComposer({ returnRoute }: QrGeneratorComposerProps) {
             <button
               ref={submitBtnRef}
               type="submit"
-              disabled={submitting || (mode === 'dynamic_existing' && isAuthenticated && ownedLinks.length === 0)}
+              disabled={submitting || insufficientForDynamicNew || (mode === 'dynamic_existing' && isAuthenticated && ownedLinks.length === 0)}
               className="miyo-btn-primary w-full sm:w-auto px-6"
             >
               <QrCode className="w-4 h-4" aria-hidden="true" />

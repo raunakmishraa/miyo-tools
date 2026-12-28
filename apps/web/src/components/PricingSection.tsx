@@ -1,355 +1,150 @@
 import { useState } from 'react';
-import { Check, Copy, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import {
-  FREE_ALLOWANCE_LINE,
-  PRICING_PLANS,
-  SUPPORT_FALLBACK_EMAIL,
-  type PlanCard,
-} from '@miyo/contracts';
-import { Dialog } from './Dialog';
+import { Check } from 'lucide-react';
+import { BUSINESS, INDIVIDUAL, TERMS, SUPPORT_FALLBACK_EMAIL } from '@miyo/contracts';
 import { useAuth } from '../shared/auth';
-import { copyToClipboard } from '../shared/clipboard';
 
-export function PricingSection({ heading = 'Simple plans for everyday links' }: { heading?: string }) {
-  const { isAuthenticated, promptSignIn } = useAuth();
-  const [selectedPlan, setSelectedPlan] = useState<PlanCard | null>(null);
-  const [enterpriseForm, setEnterpriseForm] = useState({
-    organization: '',
-    contact: '',
-    volume: '',
-    requirements: '',
-  });
-  const [copiedEmail, setCopiedEmail] = useState(false);
-
-  const handleEnterpriseEmail = () => {
-    const subject = encodeURIComponent(
-      `Miyo Tools Enterprise inquiry — ${enterpriseForm.organization || 'Organization'}`
-    );
-    const body = encodeURIComponent(
-      [
-        `Organization: ${enterpriseForm.organization}`,
-        `Contact: ${enterpriseForm.contact}`,
-        `Expected monthly volume: ${enterpriseForm.volume}`,
-        `Required capabilities: ${enterpriseForm.requirements}`,
-      ].join('\n')
-    );
-    window.location.href = `mailto:${SUPPORT_FALLBACK_EMAIL}?subject=${subject}&body=${body}`;
-  };
-
-  const handleCopySummary = async () => {
-    const text = [
-      `To: ${SUPPORT_FALLBACK_EMAIL}`,
-      `Subject: Miyo Tools Enterprise inquiry`,
-      `Organization: ${enterpriseForm.organization}`,
-      `Contact: ${enterpriseForm.contact}`,
-      `Expected volume: ${enterpriseForm.volume}`,
-      `Required capabilities: ${enterpriseForm.requirements}`,
-    ].join('\n');
-    const res = await copyToClipboard(text);
-    if (res.ok) {
-      setCopiedEmail(true);
-      setTimeout(() => setCopiedEmail(false), 2500);
-    }
-  };
-
+function Benefits({ items }: { items: readonly string[] }) {
   return (
-    <section id="plans" aria-labelledby="plans-heading" className="py-12 md:py-16">
-      <div className="max-w-[1024px] mx-auto px-4 sm:px-6 text-center mb-8">
-        {heading && (
-          <h2
-            id="plans-heading"
-            className="text-[28px] sm:text-[32px] leading-[36px] sm:leading-[40px] font-semibold tracking-[-0.02em] text-[var(--color-text-primary)]"
-          >
-            {heading}
-          </h2>
-        )}
-        <p className={`${heading ? 'mt-3' : ''} text-[15px] leading-[22px] text-[var(--color-text-secondary)] max-w-[60ch] mx-auto`}>
-          {FREE_ALLOWANCE_LINE}
-        </p>
+    <ul className="my-7 space-y-3 flex-1">
+      {items.map((item) => (
+        <li key={item} className="flex items-start gap-2">
+          <Check aria-hidden size={18} className="text-emerald-500 mt-0.5 shrink-0" />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function PricingSection() {
+  const { entitlement, isAuthenticated } = useAuth();
+  const [business, change] = useState(false);
+  const [index, term] = useState(0);
+  const months = TERMS[index]!;
+  const duration = months === 1 ? 'month' : months + ' months';
+  return (
+    <section aria-label="Plans" className="mx-auto max-w-6xl px-4 py-8">
+      <div className="flex justify-center">
+        <div className="inline-flex p-1 rounded-full border border-[var(--color-divider)] bg-[var(--color-surface)]">
+          {['Individual', 'Business'].map((label, i) => (
+            <button
+              key={label}
+              aria-pressed={business === !!i}
+              onClick={() => change(!!i)}
+              className="rounded-full px-5 min-h-11 font-semibold aria-pressed:bg-[var(--color-brand)] aria-pressed:text-[#101820]"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
-
-      {/* 4-tier pricing grid: 2x2 on desktop (>=960px), stacked cleanly on mobile */}
-      <div className="px-4 sm:px-6">
-        <div className="pricing-grid">
-          {PRICING_PLANS.map((plan) => {
-            const isBusiness = plan.featured;
-            return (
-              <article
-                key={plan.id}
-                className={`pricing-card ${
-                  isBusiness ? 'pricing-card-business' : 'pricing-card-standard'
-                }`}
+      {business ? (
+        <div className="pricing-grid mt-8">
+          {BUSINESS.map((p, i) => (
+            <article
+              key={p.name}
+              className={'pricing-card ' + (i ? 'pricing-card-standard' : 'pricing-card-business')}
+            >
+              <h2 className="text-2xl font-bold">{p.name}</h2>
+              <p className="mt-2 opacity-80">{p.audience}</p>
+              <p className="mt-6">
+                <strong className="pricing-price">{p.price}</strong>
+                {!i && ' /mo'}
+              </p>
+              <Benefits items={p.features} />
+              <div className="border rounded-xl py-3 text-center font-semibold">Coming soon</div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <>
+          <div
+            role="group"
+            aria-label="Subscription term"
+            className="my-6 flex justify-center flex-wrap gap-2"
+          >
+            {TERMS.map((n, i) => (
+              <button
+                key={n}
+                aria-pressed={i === index}
+                onClick={() => term(i)}
+                className="border border-[var(--color-divider)] rounded-xl min-h-11 px-3 text-sm aria-pressed:border-[var(--color-action-ink)] aria-pressed:text-[var(--color-action-ink)] aria-pressed:font-bold"
               >
-                {plan.badge && (
-                  <span className="self-start inline-flex items-center px-3 py-1 mb-4 rounded-full text-[11px] font-semibold uppercase tracking-[0.06em] bg-[#10B981] text-[#101820]">
-                    {plan.badge}
-                  </span>
-                )}
-
-                <h3 className="text-[28px] leading-[34px] font-semibold tracking-[-0.015em]">
-                  {plan.name}
-                </h3>
-                <p
-                  className={`mt-2 pricing-label ${
-                    isBusiness
-                      ? 'text-[#B6C6C1]'
-                      : 'text-[var(--color-text-secondary)]'
-                  }`}
-                >
-                  {plan.audience}
-                </p>
-
-                <div className="mt-7 mb-7 flex items-baseline flex-wrap gap-x-1">
-                  <span className="pricing-price whitespace-nowrap">
-                    {plan.currency ? `${plan.currency}\u00A0` : ''}
-                    {plan.priceAmount}
-                  </span>
-                  {plan.priceSuffix && (
-                    <span
-                      className={`text-[18px] font-normal ${
-                        isBusiness
-                          ? 'text-[#B6C6C1]'
-                          : 'text-[var(--color-text-secondary)]'
-                      }`}
-                    >
-                      {plan.priceSuffix}
-                    </span>
-                  )}
-                </div>
-
-                <ul className="space-y-3 mb-8 flex-1 list-none p-0 m-0">
-                  {plan.benefits.map((benefit) => (
-                    <li
-                      key={benefit.label}
-                      className="flex items-center gap-3 pricing-label"
-                    >
-                      <Check
-                        className="w-[18px] h-[18px] text-[#10B981] shrink-0"
-                        strokeWidth={2.5}
-                        aria-hidden="true"
-                      />
-                      <span className="flex items-center flex-wrap gap-2">
-                        <span>{benefit.label}</span>
-                        {benefit.status === 'planned' && (
-                          <span
-                            className={`text-[11px] font-semibold uppercase tracking-[0.04em] px-2 py-0.5 rounded-full border ${
-                              isBusiness
-                                ? 'border-[#35454D] text-[#B6C6C1]'
-                                : 'border-[var(--color-divider)] text-[var(--color-text-secondary)]'
-                            }`}
-                          >
-                            Planned
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedPlan(plan)}
+                {n} {n === 1 ? 'month' : 'months'}
+              </button>
+            ))}
+          </div>
+          <div className="grid gap-5 lg:grid-cols-3 max-lg:max-w-lg mx-auto">
+            {INDIVIDUAL.map((p) => {
+              const free = p.id === 'free',
+                current = entitlement?.planId === p.id;
+              const price = p.prices[index]!;
+              const saving = p.prices[0] * months - price;
+              const subject = encodeURIComponent(
+                'Miyo Tools ' + p.name + ' · ' + duration + ' · NPR ' + price,
+              );
+              return (
+                <article
+                  key={p.id}
                   className={
-                    isBusiness
-                      ? 'mt-auto w-full h-[56px] rounded-[16px] text-[16px] font-semibold bg-[#10B981] text-[#101820] hover:bg-[#34D399] transition-colors cursor-pointer'
-                      : 'mt-auto w-full h-[56px] rounded-[16px] text-[16px] font-semibold bg-transparent border border-[var(--color-control-border)] text-[var(--color-text-primary)] hover:border-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)] transition-colors cursor-pointer'
+                    'pricing-card ' +
+                    (p.id === 'go' ? 'pricing-card-business' : 'pricing-card-standard')
                   }
                 >
-                  {plan.actionLabel}
-                </button>
-              </article>
-            );
-          })}
-        </div>
-
-        <p className="mt-5 text-center text-[13px] text-[var(--color-text-secondary)]">
-          Items marked <strong className="font-medium text-[var(--color-text-primary)]">Planned</strong> are coming soon.
-        </p>
-      </div>
-
-      {/* Free / Starter / Business summary dialog */}
-      <Dialog
-        open={Boolean(selectedPlan && selectedPlan.id !== 'enterprise')}
-        onClose={() => setSelectedPlan(null)}
-        title={selectedPlan ? `${selectedPlan.name} plan summary` : 'Plan summary'}
-        description={
-          selectedPlan?.id === 'free'
-            ? 'NPR 0/mo · Sign in with Google or email.'
-            : selectedPlan
-            ? `${selectedPlan.currency ?? ''} ${selectedPlan.priceAmount}${selectedPlan.priceSuffix ?? ''} · Monthly term via administrator-issued activation code.`
-            : undefined
-        }
-      >
-        <div className="space-y-4">
-          <div className="rounded-[12px] border border-[var(--color-divider)] bg-[var(--color-surface-subtle)] p-4">
-            <h3 className="text-[14px] font-semibold mb-2">Included in Release 1</h3>
-            <ul className="space-y-2 text-[14px] text-[var(--color-text-secondary)] list-none p-0 m-0">
-              {selectedPlan?.currentInclusions.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-2xl font-bold">{p.name}</h2>
+                    {current && (
+                      <span className="text-xs font-bold rounded-full bg-emerald-100 text-emerald-950 px-3 py-1">
+                        Current plan
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-6 text-3xl font-bold tabular-nums" aria-live="polite">
+                    NPR {price.toLocaleString('en-US')}
+                  </p>
+                  <p className="text-sm mt-1 opacity-85">
+                    {free
+                      ? 'No activation required'
+                      : 'Per ' +
+                        duration +
+                        (saving ? ' · Save NPR ' + saving.toLocaleString('en-US') : '')}
+                  </p>
+                  <Benefits
+                    items={[
+                      p.daily + ' creations / day' + (free ? ' per IP' : ''),
+                      p.monthly.toLocaleString('en-US') + ' creations / month',
+                      'Custom aliases',
+                      free ? 'Basic analytics' : 'Extended analytics',
+                      free ? 'Standard static QR only' : 'Custom QR studio · static & dynamic',
+                      'Invite up to ' + p.seats + ' team members',
+                    ]}
+                  />
+                  {free || current ? (
+                    <Link
+                      to={isAuthenticated ? '/app' : '/sign-in?returnTo=/app'}
+                      className="miyo-btn-secondary no-underline"
+                    >
+                      {isAuthenticated ? 'Open workspace' : 'Start free'}
+                    </Link>
+                  ) : (
+                    <a
+                      href={'mailto:' + SUPPORT_FALLBACK_EMAIL + '?subject=' + subject}
+                      className="miyo-btn-primary no-underline"
+                    >
+                      Request {p.name} code
+                    </a>
+                  )}
+                </article>
+              );
+            })}
           </div>
-
-          <p className="text-[13px] leading-[20px] text-[var(--color-text-secondary)]">
-            {selectedPlan?.note}
+          <p className="max-w-3xl mx-auto mt-6 text-center text-sm leading-6 text-[var(--color-text-secondary)]">
+            Each link or QR code uses one creation. A dynamic QR with a new link uses two. Team
+            members share monthly and paid daily limits. Paid terms use an activation code issued by Miyo.
           </p>
-
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            {selectedPlan?.id === 'free' ? (
-              isAuthenticated ? (
-                <Link
-                  to="/app"
-                  onClick={() => setSelectedPlan(null)}
-                  className="miyo-btn-primary flex-1 no-underline"
-                >
-                  Open workspace
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedPlan(null);
-                    promptSignIn('/tools/url-shortener');
-                  }}
-                  className="miyo-btn-primary flex-1"
-                >
-                  Get started free
-                </button>
-              )
-            ) : (
-              <>
-                {isAuthenticated ? (
-                  <Link
-                    to="/app/settings#activate"
-                    onClick={() => setSelectedPlan(null)}
-                    className="miyo-btn-primary flex-1 no-underline"
-                  >
-                    Activate a code
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedPlan(null);
-                      promptSignIn('/plans');
-                    }}
-                    className="miyo-btn-primary flex-1"
-                  >
-                    Activate a code
-                  </button>
-                )}
-                <a
-                  href={`mailto:${SUPPORT_FALLBACK_EMAIL}?subject=${encodeURIComponent(
-                    `Miyo Tools ${selectedPlan?.name ?? ''} plan inquiry`
-                  )}`}
-                  className="miyo-btn-secondary flex-1 no-underline"
-                >
-                  <Mail className="w-4 h-4" aria-hidden="true" />
-                  Contact support
-                </a>
-              </>
-            )}
-          </div>
-        </div>
-      </Dialog>
-
-      {/* Enterprise quote dialog */}
-      <Dialog
-        open={selectedPlan?.id === 'enterprise'}
-        onClose={() => setSelectedPlan(null)}
-        title="Request an Enterprise quote"
-        description="Send your scope via email. No submission is recorded until you send the message."
-      >
-        <div className="space-y-4">
-          <div>
-            <label htmlFor="ent-org" className="block text-[14px] font-medium mb-1.5">
-              Organization
-            </label>
-            <input
-              id="ent-org"
-              type="text"
-              className="miyo-input"
-              value={enterpriseForm.organization}
-              onChange={(e) =>
-                setEnterpriseForm((s) => ({ ...s, organization: e.target.value }))
-              }
-              placeholder="e.g., Kathmandu Valley School"
-            />
-          </div>
-          <div>
-            <label htmlFor="ent-contact" className="block text-[14px] font-medium mb-1.5">
-              Contact name and email
-            </label>
-            <input
-              id="ent-contact"
-              type="text"
-              className="miyo-input"
-              value={enterpriseForm.contact}
-              onChange={(e) =>
-                setEnterpriseForm((s) => ({ ...s, contact: e.target.value }))
-              }
-              placeholder="name@organization.edu"
-            />
-          </div>
-          <div>
-            <label htmlFor="ent-volume" className="block text-[14px] font-medium mb-1.5">
-              Expected volume
-            </label>
-            <input
-              id="ent-volume"
-              type="text"
-              className="miyo-input"
-              value={enterpriseForm.volume}
-              onChange={(e) =>
-                setEnterpriseForm((s) => ({ ...s, volume: e.target.value }))
-              }
-              placeholder="e.g., 500 short links and 100 QR codes per month"
-            />
-          </div>
-          <div>
-            <label htmlFor="ent-req" className="block text-[14px] font-medium mb-1.5">
-              Required capabilities
-            </label>
-            <textarea
-              id="ent-req"
-              rows={3}
-              className="miyo-input min-h-[88px]"
-              value={enterpriseForm.requirements}
-              onChange={(e) =>
-                setEnterpriseForm((s) => ({ ...s, requirements: e.target.value }))
-              }
-              placeholder="Quotas, timeline, or future features needed"
-            />
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-3 pt-2">
-            <button
-              type="button"
-              onClick={handleEnterpriseEmail}
-              className="miyo-btn-primary flex-1"
-            >
-              <Mail className="w-4 h-4" aria-hidden="true" />
-              Open email draft
-            </button>
-            <button
-              type="button"
-              onClick={handleCopySummary}
-              className="miyo-btn-secondary flex-1"
-            >
-              {copiedEmail ? (
-                <Check className="w-4 h-4 text-[var(--color-action-ink)]" aria-hidden="true" />
-              ) : (
-                <Copy className="w-4 h-4" aria-hidden="true" />
-              )}
-              {copiedEmail ? 'Copied inquiry' : 'Copy inquiry text'}
-            </button>
-          </div>
-        </div>
-      </Dialog>
+        </>
+      )}
     </section>
   );
 }

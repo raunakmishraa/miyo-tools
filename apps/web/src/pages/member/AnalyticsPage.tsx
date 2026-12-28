@@ -20,7 +20,8 @@ function growth(current: number, previous: number) {
   return (delta > 0 ? '+' : '') + delta.toFixed(1) + '%';
 }
 export function Traffic({ summary = false }: { summary?: boolean }) {
-  const { user, counts } = useAuth();
+  const { user, counts, entitlement } = useAuth();
+  const canViewGrowth = entitlement?.extended;
   const [params, change] = useSearchParams();
   const selected = summary ? null : params.get('link');
   const [state, set] = useState<{ owner: string; rows: Row[] } | null>(null);
@@ -39,7 +40,7 @@ export function Traffic({ summary = false }: { summary?: boolean }) {
     return () => {
       live = false;
     };
-  }, [user?.id, revision, counts.activeLinks, counts.savedQrCodes]);
+  }, [user?.id, canViewGrowth, revision, counts.activeLinks, counts.savedQrCodes]);
   const refresh = () => reload((v) => v + 1);
   if (failed)
     return (
@@ -51,6 +52,7 @@ export function Traffic({ summary = false }: { summary?: boolean }) {
       </p>
     );
   if (!state || state.owner !== user?.id) return <Skeleton compact={summary} />;
+  const extended = canViewGrowth && state.rows.every((row) => row.current != null);
   const rows = selected ? state.rows.filter((r) => r.id === selected) : state.rows;
   const total = (key: 'clicks' | 'scans' | 'current' | 'previous') =>
     rows.reduce((s, r) => s + r[key], 0);
@@ -58,7 +60,7 @@ export function Traffic({ summary = false }: { summary?: boolean }) {
     ['Total links', rows.length.toLocaleString()],
     ['Total clicks', total('clicks').toLocaleString()],
     ['QR scans', total('scans').toLocaleString()],
-    ['Click growth', growth(total('current'), total('previous'))],
+    ...(extended ? [['Click growth', growth(total('current'), total('previous'))]] : []),
   ];
   return (
     <section aria-label="Link analytics" className="space-y-5">
@@ -98,7 +100,11 @@ export function Traffic({ summary = false }: { summary?: boolean }) {
           </>
         )}
       </div>
-      <dl className="grid grid-cols-2 gap-3 sm:gap-5">
+      <dl
+        className={
+          'grid gap-3 sm:gap-5 ' + (extended ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-3')
+        }
+      >
         {metrics.map(([label, value]) => (
           <div className="miyo-surface rounded-[18px] p-4 sm:p-6" key={label}>
             <dt className="font-medium text-sm text-[var(--color-text-secondary)]">{label}</dt>
@@ -113,10 +119,16 @@ export function Traffic({ summary = false }: { summary?: boolean }) {
           </div>
         ))}
       </dl>
-      <p className="text-sm text-[var(--color-text-secondary)]">
-        Click growth compares the last 7 UTC days including today ({total('current')}) with the
-        previous 7 ({total('previous')}).
-      </p>
+      {extended ? (
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          Click growth compares the last 7 UTC days including today ({total('current')}) with the
+          previous 7 ({total('previous')}).
+        </p>
+      ) : (
+        <Link className="block text-sm underline" to="/plans">
+          Compare weekly click growth with Go or Pro
+        </Link>
+      )}
       {!summary && (
         <>
           <section className="miyo-surface rounded-[18px] overflow-hidden">
@@ -138,7 +150,7 @@ export function Traffic({ summary = false }: { summary?: boolean }) {
                     <th className="w-[40%] text-left">Link</th>
                     <th>Clicks</th>
                     <th>QR scans</th>
-                    <th>Growth</th>
+                    {extended && <th>Growth</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -154,7 +166,7 @@ export function Traffic({ summary = false }: { summary?: boolean }) {
                       </th>
                       <td>{r.clicks.toLocaleString()}</td>
                       <td>{r.scans.toLocaleString()}</td>
-                      <td>{growth(r.current, r.previous)}</td>
+                      {extended && <td>{growth(r.current, r.previous)}</td>}
                     </tr>
                   ))}
                 </tbody>
